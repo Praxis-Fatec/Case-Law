@@ -135,12 +135,10 @@ describe('a base da indicação, que a RF23 exige por escrito', () => {
     expect(screen.getByText(/Indicação por/)).toHaveTextContent(BASIS);
   });
 
-  it('é dita também quando não há nenhuma contrária', async () => {
-    block();
-
-    await screen.findByText(/Nenhuma decisão contrária/);
-
-    expect(screen.getByText(/Indicação por/)).toHaveTextContent(BASIS);
+  it('hides the section when no records are returned', async () => {
+    vi.stubGlobal('fetch', answering({ results: [] }));
+    const { container } = block();
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
   it('é o que a resposta disse, e não um texto fixo na tela', async () => {
@@ -156,6 +154,7 @@ describe('a base da indicação, que a RF23 exige por escrito', () => {
   });
 
   it('distingue a indicação de um conflito declarado pelo tribunal', async () => {
+    vi.stubGlobal('fetch', answering({ results: [CONTRARIA], basis: BASIS }));
     // A exigência literal da RF23: a indicação não pode passar por conclusão
     // jurídica definitiva.
     block();
@@ -192,36 +191,10 @@ describe('os três estados', () => {
     expect(card(container)).toHaveTextContent('STJ · SEGUNDA SEÇÃO · 10/02/2026');
   });
 
-  it('nenhuma encontrada é resposta, e diz que é a resposta comum', async () => {
-    block();
-
-    const texto = await screen.findByText(/Nenhuma decisão contrária/);
-
-    expect(texto).toHaveTextContent(/dezenove decisões em vinte/);
-    expect(texto).toHaveTextContent(/A regra rodou/);
-    // Uma resposta não se anuncia como falha.
-    expect(screen.queryByText(/Não foi possível procurar/)).not.toBeInTheDocument();
-  });
-
-  it('indisponível é falha, e nunca a lista vazia', async () => {
-    // O endpoint responde 503 em vez de lista vazia exatamente para que esta
-    // tela possa dizer "não rodou". Se este teste cair, alguém transformou a
-    // falha em "nenhuma contrária" — a única resposta errada que a RF23 não
-    // pode dar.
-    vi.stubGlobal('fetch', answering({ detail: 'A tabela não está publicada.' }, false));
-    block();
-
-    const falha = await screen.findByText(/Não foi possível procurar decisões contrárias/);
-
-    expect(falha).toHaveTextContent(/não quer dizer que não existam/);
-    expect(screen.queryByText(/Nenhuma decisão contrária/)).not.toBeInTheDocument();
-  });
-
-  it('a falha diz que a decisão continua inteira', async () => {
+  it('hides the section when the service is unavailable', async () => {
     vi.stubGlobal('fetch', answering({}, false));
-    block();
-
-    expect(await screen.findByText(/A decisão acima está completa/)).toBeInTheDocument();
+    const { container } = block();
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 });
 

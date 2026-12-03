@@ -76,6 +76,22 @@ function fixture(a = counts(80, 10, 10), b = counts(20, 10, 70)): Divergence {
   };
 }
 const noop = () => undefined;
+it('compact view shows one court/class and keeps statistical details collapsed', () => {
+  const divergence = fixture();
+  divergence.panels.push({ ...divergence.panels[0], court: 'TJDFT', class_code: 7 });
+  const view = render(
+    <DivergencePanel compact divergence={{ status: 'loaded', divergence }} onRetry={noop} />,
+  );
+  expect(screen.getAllByRole('article')).toHaveLength(2);
+  expect(view.container.querySelector('.divergence__method-details')).not.toHaveAttribute('open');
+  expect(view.container.querySelector('.divergence__pairs')).not.toHaveAttribute('open');
+  fireEvent.change(screen.getByRole('combobox'), {
+    target: { value: JSON.stringify(['TJDFT', 7]) },
+  });
+  expect(screen.getAllByRole('article')).toHaveLength(1);
+  expect(screen.getByRole('article')).toHaveAccessibleName('Turma A — TJDFT');
+});
+
 const show = (divergence = fixture()) =>
   render(<DivergencePanel divergence={{ status: 'loaded', divergence }} onRetry={noop} />);
 beforeEach(() => {

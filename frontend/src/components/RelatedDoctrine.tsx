@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowSquareOut, WarningCircle } from '@phosphor-icons/react';
+import { ArrowSquareOut } from '@phosphor-icons/react';
 
 import { getRelatedDoctrine, type Suggestion } from '../api/doctrine';
 import {
@@ -24,7 +24,12 @@ import {
  * inside this block and stops there.
  */
 
-type RelatedDoctrineProps = { source: string; identifier: string; headingId: string };
+type RelatedDoctrineProps = {
+  source: string;
+  identifier: string;
+  headingId: string;
+  onAvailabilityChange?: (available: boolean) => void;
+};
 
 type State =
   { status: 'loading' } | { status: 'loaded'; suggestions: Suggestion[] } | { status: 'failed' };
@@ -70,7 +75,12 @@ function Work({ suggestion }: { suggestion: Suggestion }) {
   );
 }
 
-export default function RelatedDoctrine({ source, identifier, headingId }: RelatedDoctrineProps) {
+export default function RelatedDoctrine({
+  source,
+  identifier,
+  headingId,
+  onAvailabilityChange,
+}: RelatedDoctrineProps) {
   const [state, setState] = useState<State>({ status: 'loading' });
 
   useEffect(() => {
@@ -99,6 +109,12 @@ export default function RelatedDoctrine({ source, identifier, headingId }: Relat
     };
   }, [source, identifier]);
 
+  const available = state.status === 'loaded' && state.suggestions.length > 0;
+  useEffect(() => {
+    onAvailabilityChange?.(available);
+  }, [available, onAvailabilityChange]);
+  if (state.status === 'failed' || (state.status === 'loaded' && !available)) return null;
+
   return (
     <section className="doctrine" aria-labelledby={headingId}>
       <h3 id={headingId} className="decision-detail__section-title">
@@ -113,27 +129,6 @@ export default function RelatedDoctrine({ source, identifier, headingId }: Relat
       {state.status === 'loading' && (
         <p className="doctrine__state" role="status">
           Procurando doutrina relacionada…
-        </p>
-      )}
-
-      {/* An answer and a failure read alike if they are written alike, and
-          they are not the same news: the first means the matching ran and
-          found nothing above the threshold, the second that it did not run. */}
-      {state.status === 'failed' && (
-        <p className="doctrine__state doctrine__state--failed">
-          <WarningCircle size={15} weight="fill" aria-hidden="true" />
-          <span>
-            Não foi possível consultar a doutrina agora. A decisão acima está completa; só este
-            bloco ficou de fora.
-          </span>
-        </p>
-      )}
-
-      {state.status === 'loaded' && state.suggestions.length === 0 && (
-        <p className="doctrine__state">
-          Nenhuma doutrina relacionada. A busca rodou e não encontrou nada próximo o bastante — o
-          que acontece com quatro decisões em cada cinco, porque tese de processo não tem assunto de
-          direito material para casar.
         </p>
       )}
 

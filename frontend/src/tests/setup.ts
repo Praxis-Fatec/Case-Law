@@ -6,6 +6,15 @@ import { afterEach } from 'vitest';
 // node another test left behind, and the failure points at the wrong place.
 afterEach(cleanup);
 
+if (!HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open');
+  };
+}
+
 // Polyfill ResizeObserver for jsdom test environment (used by charting components)
 if (typeof globalThis.ResizeObserver === 'undefined') {
   globalThis.ResizeObserver = class ResizeObserver {

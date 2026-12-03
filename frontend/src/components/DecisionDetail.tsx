@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowLeft, ArrowSquareOut, WarningCircle } from '@phosphor-icons/react';
 
 import { DecisionRequestError, getDecision, readThesis, type Decision } from '../api/decisions';
@@ -27,6 +27,7 @@ type DecisionDetailProps = {
   id: string;
   source: string;
   identifier: string;
+  query?: string;
   // The way back out of this decision, when there is one to offer.
   back?: { label: string; onClick: () => void };
 };
@@ -67,7 +68,7 @@ function textItem(label: string, value: string | null): MetadataItem | null {
   return normalized ? { label, value: normalized } : null;
 }
 
-function DecisionDetail({ id, source, identifier, back }: DecisionDetailProps) {
+function DecisionDetail({ id, source, identifier, query, back }: DecisionDetailProps) {
   const [state, setState] = useState<DetailState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -157,7 +158,9 @@ function DecisionDetail({ id, source, identifier, back }: DecisionDetailProps) {
         </div>
       )}
 
-      {state.status === 'loaded' && <DecisionContent decision={state.decision} titleId={titleId} />}
+      {state.status === 'loaded' && (
+        <DecisionContent decision={state.decision} titleId={titleId} query={query} />
+      )}
     </aside>
   );
 }
@@ -165,31 +168,120 @@ function DecisionDetail({ id, source, identifier, back }: DecisionDetailProps) {
 type DecisionContentProps = {
   decision: Decision;
   titleId: string;
+  query?: string;
 };
 
-function DecisionContent({ decision, titleId }: DecisionContentProps) {
+const DETAIL_TABS = [
+  { key: 'ementa', label: 'Ementa' },
+  { key: 'fundamentos', label: 'Fundamentos citados' },
+  { key: 'proximas', label: 'Decisões próximas' },
+  { key: 'doutrina', label: 'Doutrina relacionada' },
+] as const;
+type DetailTab = (typeof DETAIL_TABS)[number]['key'];
+
+// Highlight only text actually present in the source, using React nodes.
+// Search expressions never become HTML or a generated legal summary.
+function highlighted(text: string, query?: string): ReactNode {
+  const words = [
+    ...new Set(
+      (query?.match(/[\p{L}\p{N}]+/gu) ?? []).filter(
+        (word) => word.length > 2 && !['AND', 'OR', 'NOT'].includes(word.toUpperCase()),
+      ),
+    ),
+  ].sort((a, b) => b.length - a.length);
+  if (!words.length) return text;
+  const pattern = new RegExp(`(${words.join('|')})`, 'giu');
+  return text
+    .split(pattern)
+    .map((part, index) => (index % 2 ? <mark key={index}>{part}</mark> : part));
+}
+
+function DecisionContent({ decision, titleId, query }: DecisionContentProps) {
+  const [activeTab, setActiveTab] = useState<DetailTab>('ementa');
+  const [availableBlocks, setAvailableBlocks] = useState({
+    legislation: false,
+    related: false,
+    opposing: false,
+    doctrine: false,
+  });
+  const availabilityHandlers = useMemo(() => {
+    const handler = (block: keyof typeof availableBlocks) => (available: boolean) =>
+      setAvailableBlocks((current) =>
+        current[block] === available ? current : { ...current, [block]: available },
+      );
+    return {
+      legislation: handler('legislation'),
+      related: handler('related'),
+      opposing: handler('opposing'),
+      doctrine: handler('doctrine'),
+    };
+  }, []);
+  const precedents = readCitedPrecedents(decision.precedents);
+  const visibleTabs = DETAIL_TABS.filter(
+    (tab) =>
+      tab.key === 'ementa' ||
+      (tab.key === 'fundamentos' && (precedents.length > 0 || availableBlocks.legislation)) ||
+      (tab.key === 'proximas' && (availableBlocks.related || availableBlocks.opposing)) ||
+      (tab.key === 'doutrina' && availableBlocks.doctrine),
+  );
+  const selectedTab = visibleTabs.some((tab) => tab.key === activeTab) ? activeTab : 'ementa';
+  const tabs = useRef<Partial<Record<DetailTab, HTMLButtonElement | null>>>({});
+  const changeTabByKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const current = visibleTabs.findIndex((tab) => tab.key === selectedTab);
+    const next =
+      event.key === 'ArrowRight'
+        ? (current + 1) % visibleTabs.length
+        : event.key === 'ArrowLeft'
+          ? (current + visibleTabs.length - 1) % visibleTabs.length
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? visibleTabs.length - 1
+              : null;
+    if (next === null) return;
+    event.preventDefault();
+    const tab = visibleTabs[next].key;
+    setActiveTab(tab);
+    tabs.current[tab]?.focus();
+  };
   const metadata = metadataOf(decision);
   const court = normalizeText(decision.court);
   const caseNumber = normalizeText(decision.case_number);
   // Under the title, as in the reference: who judged and when, from the same
   // fields the list below states in full. Only what the decision carries.
-  const judged = formatDate(decision.judged_on) ?? formatDate(decision.decided_on);
+  const judged = formatDate(decision.judged_on);
+  const published = formatDate(decision.published_on);
+  const reference = formatDate(decision.decided_on);
   const byline = [
     normalizeText(decision.judging_body),
-    judged ? `Julgado em ${judged}` : '',
+    judged
+      ? `Julgado em ${judged}`
+      : published
+        ? `Publicado em ${published}`
+        : reference
+          ? `Data de referência: ${reference}`
+          : '',
   ].filter(Boolean);
+  const headline = caseNumber
+    ? `Processo ${caseNumber}`
+    : 'Decisão sem número de processo informado';
 
   return (
     <>
       <header className="decision-detail__header">
-        <div className="decision-detail__save">
-          <SaveDecisionButton source={decision.source} identifier={decision.identifier} />
+        <div className="decision-detail__topline">
+          {court && <span className="decision-detail__court">{court}</span>}
+          <div className="decision-detail__save">
+            <SaveDecisionButton source={decision.source} identifier={decision.identifier} />
+          </div>
         </div>
-        {court && <span className="decision-detail__court">{court}</span>}
         <h2 id={titleId} tabIndex={-1} className="decision-detail__title">
-          {caseNumber ? `Processo ${caseNumber}` : 'Decisão sem número de processo informado'}
+          {highlighted(headline, query)}
         </h2>
         {byline.length > 0 && <p className="decision-detail__byline">{byline.join(' · ')}</p>}
+        <p className="decision-detail__identity">
+          {decision.source} · {decision.identifier}
+        </p>
       </header>
 
       {metadata.length > 0 && (
@@ -202,59 +294,125 @@ function DecisionContent({ decision, titleId }: DecisionContentProps) {
               </div>
             ))}
           </dl>
-
-          <Dispositive decision={decision} />
         </div>
       )}
 
-      <Thesis decision={decision} headingId={`${titleId}-tese`} />
+      <div
+        className="decision-detail__tabs"
+        role="tablist"
+        aria-label="Conteúdo da decisão"
+        onKeyDown={changeTabByKey}
+      >
+        {visibleTabs.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            id={`${titleId}-tab-${tab.key}`}
+            aria-controls={`${titleId}-panel-${tab.key}`}
+            aria-selected={selectedTab === tab.key}
+            tabIndex={selectedTab === tab.key ? 0 : -1}
+            ref={(element) => {
+              tabs.current[tab.key] = element;
+            }}
+            onClick={() => setActiveTab(tab.key)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
-      <Ementa decision={decision} headingId={`${titleId}-ementa`} />
+      <div
+        className="decision-detail__panel"
+        role="tabpanel"
+        tabIndex={0}
+        id={`${titleId}-panel-ementa`}
+        aria-labelledby={`${titleId}-tab-ementa`}
+        hidden={selectedTab !== 'ementa'}
+      >
+        <Ementa decision={decision} headingId={`${titleId}-ementa`} query={query} />
+        <Thesis decision={decision} headingId={`${titleId}-tese`} />
+        <Dispositive decision={decision} />
+      </div>
 
-      <CitedPrecedents
-        precedents={readCitedPrecedents(decision.precedents)}
-        headingId={`${titleId}-precedentes`}
-      />
+      <div
+        className="decision-detail__panel"
+        role="tabpanel"
+        tabIndex={0}
+        id={`${titleId}-panel-fundamentos`}
+        aria-labelledby={
+          visibleTabs.some((tab) => tab.key === 'fundamentos')
+            ? `${titleId}-tab-fundamentos`
+            : undefined
+        }
+        hidden={selectedTab !== 'fundamentos'}
+      >
+        <CitedPrecedents precedents={precedents} headingId={`${titleId}-precedentes`} />
 
-      {/* Beside the precedents, and after them: a súmula is read for what it
+        {/* Beside the precedents, and after them: a súmula is read for what it
           settled, a statute for what it says, and the two are different kinds
           of ground. Everything in both blocks is the court's own. */}
-      <CitedLegislation
-        key={`legislacao:${decision.source}:${decision.identifier}`}
-        source={decision.source}
-        identifier={decision.identifier}
-        headingId={`${titleId}-legislacao`}
-      />
+        <CitedLegislation
+          key={`legislacao:${decision.source}:${decision.identifier}`}
+          source={decision.source}
+          identifier={decision.identifier}
+          headingId={`${titleId}-legislacao`}
+          onAvailabilityChange={availabilityHandlers.legislation}
+        />
+      </div>
 
-      {/* After everything the court itself cited, which is where the
+      <div
+        className="decision-detail__panel"
+        role="tabpanel"
+        tabIndex={0}
+        id={`${titleId}-panel-proximas`}
+        aria-labelledby={
+          visibleTabs.some((tab) => tab.key === 'proximas') ? `${titleId}-tab-proximas` : undefined
+        }
+        hidden={selectedTab !== 'proximas'}
+      >
+        {/* After everything the court itself cited, which is where the
           distinction `RF20` asks for becomes visible: above are the relations
           the court made, here the ones this tool computed. */}
-      <RelatedDecisions
-        key={`proximas:${decision.source}:${decision.identifier}`}
-        source={decision.source}
-        identifier={decision.identifier}
-        ementa={decision.summary}
-        headingId={`${titleId}-proximas`}
-      />
+        <RelatedDecisions
+          key={`proximas:${decision.source}:${decision.identifier}`}
+          source={decision.source}
+          identifier={decision.identifier}
+          ementa={decision.summary}
+          headingId={`${titleId}-proximas`}
+          onAvailabilityChange={availabilityHandlers.related}
+        />
 
-      {/* After the decisions on the same subject, and for the same reason they
+        {/* After the decisions on the same subject, and for the same reason they
           come after the precedents: those are near this one, these disagree
           with it, and the disagreement only reads once the subject is near. */}
-      <OpposingDecisions
-        key={`contrarias:${decision.source}:${decision.identifier}`}
-        source={decision.source}
-        identifier={decision.identifier}
-        headingId={`${titleId}-contrarias`}
-      />
+        <OpposingDecisions
+          key={`contrarias:${decision.source}:${decision.identifier}`}
+          source={decision.source}
+          identifier={decision.identifier}
+          headingId={`${titleId}-contrarias`}
+          onAvailabilityChange={availabilityHandlers.opposing}
+        />
+      </div>
 
-      {/* Last, because it is the furthest from the decision: what it settled,
+      <div
+        className="decision-detail__panel"
+        role="tabpanel"
+        tabIndex={0}
+        id={`${titleId}-panel-doutrina`}
+        aria-labelledby={availableBlocks.doctrine ? `${titleId}-tab-doutrina` : undefined}
+        hidden={selectedTab !== 'doutrina'}
+      >
+        {/* Last, because it is the furthest from the decision: what it settled,
           what it cited, what reads like it, and what other people wrote. */}
-      <RelatedDoctrine
-        key={`${decision.source}:${decision.identifier}`}
-        source={decision.source}
-        identifier={decision.identifier}
-        headingId={`${titleId}-doutrina`}
-      />
+        <RelatedDoctrine
+          key={`${decision.source}:${decision.identifier}`}
+          source={decision.source}
+          identifier={decision.identifier}
+          headingId={`${titleId}-doutrina`}
+          onAvailabilityChange={availabilityHandlers.doctrine}
+        />
+      </div>
 
       <OfficialSource decision={decision} />
     </>
@@ -300,12 +458,12 @@ const SECTIONS = [
   { key: 'ruling', label: 'IV. Dispositivo' },
 ] as const;
 
-type EmentaProps = { decision: Decision; headingId: string };
+type EmentaProps = { decision: Decision; headingId: string; query?: string };
 
 // The whole ementa, as the court wrote it, never the search snippet. The
 // detail is read without a search term, so every field is plain text and React
 // renders it as text: nothing from the API is ever parsed as HTML.
-function Ementa({ decision, headingId }: EmentaProps) {
+function Ementa({ decision, headingId, query }: EmentaProps) {
   const sections = decision.sections;
   const summary = decision.summary ?? '';
   // The contract answers `sections` only with all four found. Should one still
@@ -322,7 +480,7 @@ function Ementa({ decision, headingId }: EmentaProps) {
       {structured ? (
         <>
           {normalizeText(sections.headnote) && (
-            <p className="decision-detail__headnote">{sections.headnote}</p>
+            <p className="decision-detail__headnote">{highlighted(sections.headnote, query)}</p>
           )}
 
           {SECTIONS.map(({ key, label }) => (
@@ -334,12 +492,12 @@ function Ementa({ decision, headingId }: EmentaProps) {
               <h4 id={`${headingId}-${key}`} className="decision-detail__part-title">
                 {label}
               </h4>
-              <p className="decision-detail__text">{sections[key]}</p>
+              <p className="decision-detail__text">{highlighted(sections[key], query)}</p>
             </section>
           ))}
         </>
       ) : normalizeText(summary) ? (
-        <p className="decision-detail__text">{summary}</p>
+        <p className="decision-detail__text">{highlighted(summary, query)}</p>
       ) : (
         <p className="decision-detail__missing">
           A ementa desta decisão não está disponível. Consulte o documento na fonte oficial.

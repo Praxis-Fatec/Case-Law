@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { WarningCircle } from '@phosphor-icons/react';
 
 import { getCitedLegislation, type CitedLegislation as Reference } from '../api/legislation';
 import { referenceLabel } from './legislationFormat';
@@ -24,7 +23,12 @@ import { referenceLabel } from './legislationFormat';
  * block and stops there.
  */
 
-type CitedLegislationProps = { source: string; identifier: string; headingId: string };
+type CitedLegislationProps = {
+  source: string;
+  identifier: string;
+  headingId: string;
+  onAvailabilityChange?: (available: boolean) => void;
+};
 
 type State =
   { status: 'loading' } | { status: 'loaded'; references: Reference[] } | { status: 'failed' };
@@ -58,7 +62,12 @@ function Entry({ reference }: { reference: Reference }) {
   );
 }
 
-export default function CitedLegislation({ source, identifier, headingId }: CitedLegislationProps) {
+export default function CitedLegislation({
+  source,
+  identifier,
+  headingId,
+  onAvailabilityChange,
+}: CitedLegislationProps) {
   const [state, setState] = useState<State>({ status: 'loading' });
 
   useEffect(() => {
@@ -87,6 +96,12 @@ export default function CitedLegislation({ source, identifier, headingId }: Cite
     };
   }, [source, identifier]);
 
+  const available = state.status === 'loaded' && state.references.length > 0;
+  useEffect(() => {
+    onAvailabilityChange?.(available);
+  }, [available, onAvailabilityChange]);
+  if (state.status === 'failed' || (state.status === 'loaded' && !available)) return null;
+
   return (
     <section className="legislation" aria-labelledby={headingId}>
       <h3 id={headingId} className="decision-detail__section-title">
@@ -102,26 +117,6 @@ export default function CitedLegislation({ source, identifier, headingId }: Cite
       {state.status === 'loading' && (
         <p className="legislation__state" role="status">
           Procurando a legislação citada…
-        </p>
-      )}
-
-      {/* A failure and an answer must not read alike: the first means the
-          lookup did not happen, the second that the court catalogued none. */}
-      {state.status === 'failed' && (
-        <p className="legislation__state legislation__state--failed">
-          <WarningCircle size={15} weight="fill" aria-hidden="true" />
-          <span>
-            Não foi possível consultar a legislação agora. A decisão acima está completa; só este
-            bloco ficou de fora.
-          </span>
-        </p>
-      )}
-
-      {state.status === 'loaded' && state.references.length === 0 && (
-        <p className="legislation__state">
-          Nenhuma referência legislativa catalogada nesta decisão. O tribunal não registrou nenhuma
-          — o que não quer dizer que o acórdão não aplique lei, e sim que a lista de referências
-          veio vazia.
         </p>
       )}
 

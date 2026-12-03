@@ -89,7 +89,6 @@ const FILTERS_PANEL_ID = 'search-filters';
 // The search already reads quotation marks as one phrase. What the box
 // accepts is only discoverable if the screen says so, and an example says it
 // shorter than a sentence about syntax.
-const EXACT_PHRASE_EXAMPLE = '"prescrição intercorrente"';
 
 const DATE_INPUTS: Record<DateGroup, string[]> = {
   judged: [`${FILTERS_PANEL_ID}-judged-from`, `${FILTERS_PANEL_ID}-judged-to`],
@@ -848,14 +847,6 @@ function HomePage({
     resetBuffer();
     void runSearch({ ...applied, filters: remove(applied.filters), page: 1 });
   };
-  // The example fills the box and leaves the reader in it: they see where the
-  // quotation marks go, then search it or type over it. It does not search on
-  // its own, so a click never replaces results somebody else asked for.
-  const fillWithExactPhrase = () => {
-    setValue(EXACT_PHRASE_EXAMPLE);
-    inputRef.current?.focus();
-  };
-
   const searchForm = (
     <form ref={formRef} className="search-form" onSubmit={handleSubmit} noValidate>
       <div className="legal-search">
@@ -932,21 +923,6 @@ function HomePage({
           </button>
         </div>
       </div>
-
-      {/* One muted line under the bar, always there and never in the way: it
-          takes a row of the band, steals no focus and searches nothing by
-          itself. Whoever already knows the syntax reads past it. */}
-      <p className="search-syntax">
-        <span>Use aspas para pesquisar a frase exata.</span>
-        <button
-          type="button"
-          className="search-syntax__example"
-          onClick={fillWithExactPhrase}
-          disabled={isLoading}
-        >
-          Exemplo: {EXACT_PHRASE_EXAMPLE}
-        </button>
-      </p>
 
       {/* Below the bar, over the screen, so opening them takes nothing
           from the list. */}
@@ -1180,6 +1156,7 @@ function HomePage({
               id={DETAIL_PANEL_ID}
               source={openDecision.source}
               identifier={openDecision.identifier}
+              query={applied?.q}
               // With a search, the list is beside the decision and is the way
               // back to it; the browser's Back still is too. Only a decision
               // opened from a link, with no list, offers the way to the search.
@@ -1211,8 +1188,10 @@ function HomePage({
           tabIndex={0}
         >
           <PanoramaLayout
+            total={totalResults}
             divergence={
               <DivergencePanel
+                compact
                 divergence={divergenceState}
                 onRetry={retryPanorama}
                 selectionDisabled={isLoading || indicatorOpen}
@@ -1231,6 +1210,7 @@ function HomePage({
             }
             temporal={
               <TimelineVolumePanel
+                compact
                 timeline={timelineState}
                 onRetry={retryPanorama}
                 selectionDisabled={isLoading || indicatorOpen}
@@ -1241,6 +1221,7 @@ function HomePage({
             }
             precedents={
               <AdherencePanel
+                compact
                 adherence={adherenceState}
                 mostCited={mostCitedState}
                 onRetry={retryPanorama}

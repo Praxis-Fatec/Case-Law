@@ -8,6 +8,8 @@ import type {
 import { DIVERGENCE_REASONS, type DivergenceState } from './divergenceFormat';
 import { formatCount } from './coverageFormat';
 import { percent } from './outcomeFormat';
+import IndicatorBars from './IndicatorBars';
+import { useId, useState } from 'react';
 
 const outcomes: [keyof DivergenceCounts, string][] = [
   ['denied', 'Negado'],
@@ -84,6 +86,18 @@ function PanelCard({
       <p className="divergence__count">
         <strong>{formatCount(panel.documents)}</strong> decisões no recorte
       </p>
+      <div className="divergence__bars">
+        <IndicatorBars
+          rows={[
+            ...outcomes.map(([key, label]) => ({
+              key,
+              label,
+              count: panel.outcomes[key],
+            })),
+            { key: 'unknown', label: 'Resultado não classificado', count: panel.unknown_documents },
+          ]}
+        />
+      </div>
       <p>
         {formatCount(panel.processes)} processos identificados, antes das exclusões de cada par.
       </p>
@@ -196,12 +210,16 @@ export default function DivergencePanel({
   onRetry,
   onSelect,
   selectionDisabled,
+  compact = false,
 }: {
   divergence: DivergenceState;
   onRetry: () => void;
   onSelect?: (selection: DivergenceSelection) => void;
   selectionDisabled?: boolean;
+  compact?: boolean;
 }) {
+  const [selectedGroup, setSelectedGroup] = useState('');
+  const groupSelectId = useId();
   const data = state.status === 'loaded' ? state.divergence : null;
   const groups = new Map<
     string,
@@ -217,9 +235,12 @@ export default function DivergencePanel({
     group.panels.push(panel);
     groups.set(key, group);
   }
+  const activeGroup = groups.has(selectedGroup) ? selectedGroup : groups.keys().next().value;
+  const visibleGroups = [...groups.entries()].filter(([key]) => !compact || key === activeGroup);
+  const Comparisons = compact ? 'details' : 'div';
   return (
     <section
-      className="panorama divergence"
+      className={`panorama divergence${compact ? ' divergence--compact' : ''}`}
       aria-labelledby="divergence-title"
       aria-busy={state.status === 'loading'}
     >
@@ -255,14 +276,36 @@ export default function DivergencePanel({
       )}
       {data && data.documents > 0 && (
         <>
-          <p className="divergence__method">
-            {formatCount(data.documents)} decisões · {data.rule_version} · mínimo de{' '}
-            {data.thresholds.minimum_classified_processes} processos distintos classificados por
-            turma e {percent(data.thresholds.minimum_classification_coverage * 100)} de cobertura.
-            Sinal exige p ajustado ≤ {data.thresholds.alpha.toLocaleString('pt-BR')} e diferença ≥{' '}
-            {(data.thresholds.minimum_effect * 100).toLocaleString('pt-BR')} pontos percentuais.
-          </p>
-          {[...groups.entries()].map(([key, group]) => {
+          <details className="divergence__method-details" open={!compact}>
+            <summary>Critérios da comparação</summary>
+            <p className="divergence__method">
+              {formatCount(data.documents)} decisões · {data.rule_version} · mínimo de{' '}
+              {data.thresholds.minimum_classified_processes} processos distintos classificados por
+              turma e {percent(data.thresholds.minimum_classification_coverage * 100)} de cobertura.
+              Sinal exige p ajustado ≤ {data.thresholds.alpha.toLocaleString('pt-BR')} e diferença ≥{' '}
+              {(data.thresholds.minimum_effect * 100).toLocaleString('pt-BR')} pontos percentuais.
+            </p>
+          </details>
+          {compact && groups.size > 1 && (
+            <div className="divergence__filter">
+              <label htmlFor={groupSelectId}>Tribunal e classe processual</label>
+              <select
+                id={groupSelectId}
+                value={activeGroup}
+                onChange={(event) => setSelectedGroup(event.target.value)}
+              >
+                {[...groups.entries()].map(([key, group]) => (
+                  <option key={key} value={key}>
+                    {group.court} ·{' '}
+                    {group.classCode === null
+                      ? 'Classe não informada'
+                      : `Classe CNJ ${group.classCode}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {visibleGroups.map(([key, group]) => {
             const pairs = data.pairs.filter(
               (pair) => pair.court === group.court && pair.class_code === group.classCode,
             );
@@ -290,11 +333,20 @@ export default function DivergencePanel({
                   ))}
                 </div>
                 {pairs.length ? (
-                  <div className="divergence__pairs">
+                  <Comparisons className="divergence__pairs">
+                    {compact && (
+                      <summary>
+                        Comparações estatísticas · {formatCount(pairs.length)}{' '}
+                        {pairs.length === 1 ? 'par' : 'pares'}
+                        {pairs.some((pair) => pair.signal)
+                          ? ' · Sinal estatístico identificado'
+                          : ''}
+                      </summary>
+                    )}
                     {pairs.map((pair) => (
                       <Pair key={JSON.stringify([pair.left.panel, pair.right.panel])} pair={pair} />
                     ))}
-                  </div>
+                  </Comparisons>
                 ) : (
                   <p className="divergence__muted">
                     Sem conclusão: não há duas turmas com tribunal e classe identificados neste
