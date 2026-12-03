@@ -79,34 +79,16 @@ describe('os quatro estados', () => {
     expect(await screen.findByText(WORK.title)).toBeInTheDocument();
   });
 
-  it('nenhuma encontrada é resposta, e diz por quê', async () => {
-    block();
-
-    const texto = await screen.findByText(/Nenhuma doutrina relacionada/);
-
-    expect(texto).toBeInTheDocument();
-    expect(texto).toHaveTextContent(/quatro decisões em cada cinco/);
-    // Uma resposta não se anuncia como falha.
-    expect(screen.queryByText(/Não foi possível consultar/)).not.toBeInTheDocument();
+  it('hides the section when no records are returned', async () => {
+    vi.stubGlobal('fetch', answering({ results: [] }));
+    const { container } = block();
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
-  it('indisponível é falha, e não se parece com a resposta vazia', async () => {
-    vi.stubGlobal('fetch', answering({ detail: 'A base não responde.' }, false));
-    block();
-
-    const falha = await screen.findByText(/Não foi possível consultar a doutrina/);
-
-    expect(falha).toBeInTheDocument();
-    expect(screen.queryByText(/Nenhuma doutrina relacionada/)).not.toBeInTheDocument();
-  });
-
-  it('a falha diz que a decisão continua inteira', async () => {
-    // A regra de degradação, escrita na tela e não só no backend: quem lê
-    // precisa saber que perdeu este bloco e nada mais.
+  it('hides the section when the service is unavailable', async () => {
     vi.stubGlobal('fetch', answering({}, false));
-    block();
-
-    expect(await screen.findByText(/A decisão acima está completa/)).toBeInTheDocument();
+    const { container } = block();
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 });
 

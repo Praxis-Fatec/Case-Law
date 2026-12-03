@@ -1,8 +1,11 @@
 import { type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { formatCount } from './coverageFormat';
 import { useSessionState } from '../search/session';
 import { CaretDown, Info } from '@phosphor-icons/react';
 type Dimension = 'courts' | 'timeline' | 'outcomes' | 'precedents' | 'concentration' | 'divergence';
 export default function PanoramaLayout({
+  total,
   courts,
   temporal,
   outcomes,
@@ -10,6 +13,7 @@ export default function PanoramaLayout({
   concentration,
   divergence,
 }: {
+  total?: number | null;
   courts: ReactNode;
   temporal: ReactNode;
   outcomes: ReactNode;
@@ -64,11 +68,22 @@ export default function PanoramaLayout({
   return (
     <div className="panorama-overview">
       <header className="panorama-overview__header">
-        <h1>Panorama</h1>
-        <p>Escolha uma dimensão para compreender o recorte.</p>
+        <h1>Panorama do recorte</h1>
+        <p>
+          {total == null
+            ? ''
+            : `${formatCount(total)} ${total === 1 ? 'documento no recorte' : 'documentos no recorte'}. `}
+          Selecione um indicador para abrir as decisões que o compõem.
+        </p>
       </header>
+      <p className="panorama-overview__coverage">
+        Os volumes dependem da cobertura, do período e dos filtros da busca.{' '}
+        <Link to="/cobertura" state={{ fromApp: true }}>
+          Consultar cobertura
+        </Link>
+      </p>
       <div className="panorama-dimensions">
-        {dimensions.map((dimension, index) => {
+        {dimensions.map((dimension) => {
           const open = expanded === dimension.key;
           return (
             <section
@@ -85,12 +100,20 @@ export default function PanoramaLayout({
                   id={`dimension-${dimension.key}-title`}
                   onClick={() => setExpanded(open ? null : dimension.key)}
                 >
-                  <span className="panorama-dimension__number" aria-hidden="true">
-                    {index + 1}
+                  <strong className="panorama-dimension__category">{dimension.category}</strong>
+                  <span className="panorama-dimension__description">
+                    ·{' '}
+                    {
+                      {
+                        courts: 'Onde o tema aparece no recorte',
+                        timeline: 'Ano de julgamento',
+                        outcomes: 'Desfechos identificados no recorte',
+                        precedents: 'Referências citadas',
+                        concentration: 'Quem julgou os casos',
+                        divergence: 'Desfecho por órgão do mesmo tribunal',
+                      }[dimension.key]
+                    }
                   </span>
-                  <span className="panorama-dimension__title">{dimension.title}</span>
-                  <span className="panorama-dimension__category">{dimension.category}</span>
-                  <span className="panorama-dimension__explore">Explorar</span>
                   <CaretDown className="panorama-dimension__caret" size={16} aria-hidden="true" />
                 </button>
               </h2>

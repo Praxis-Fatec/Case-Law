@@ -1,6 +1,7 @@
 import { Info, Robot } from '@phosphor-icons/react';
 
 import AdherenceChart from './AdherenceChart';
+import IndicatorBars from './IndicatorBars';
 import { formatCount } from './coverageFormat';
 import {
   adherenceLabel,
@@ -61,14 +62,46 @@ type AdherencePanelProps = {
   adherence: AdherenceState;
   mostCited: MostCitedState;
   onRetry: () => void;
+  compact?: boolean;
 };
 
-function AdherencePanel({ adherence, mostCited, onRetry }: AdherencePanelProps) {
+function AdherencePanel({ adherence, mostCited, onRetry, compact = false }: AdherencePanelProps) {
   const loading = adherence.status === 'loading';
   const note = message(adherence);
   const share = adherence.status === 'loaded' ? adherence.adherence : null;
   const rows = share && !note ? rankAdherences(share.adherences) : null;
   const ranked = mostCited.status === 'loaded' ? mostCited.precedents : [];
+
+  if (compact)
+    return (
+      <section className="precedent-bars" aria-label="Precedentes mais citados">
+        {mostCited.status === 'loading' && <p role="status">Carregando precedentes...</p>}
+        {mostCited.status === 'failed' && (
+          <div role="alert">
+            <p>{mostCited.message}</p>
+            <button type="button" onClick={onRetry}>
+              Tentar novamente
+            </button>
+          </div>
+        )}
+        {mostCited.status === 'loaded' && !ranked.length && (
+          <p>Nenhum precedente citado nas decisões deste recorte.</p>
+        )}
+        <IndicatorBars
+          rows={ranked.map((row) => ({
+            key: `${row.court}-${row.kind}-${row.number}`,
+            label: precedentName(row),
+            count: row.decisions,
+          }))}
+        />
+        {ranked.length > 0 && (
+          <p className="volume-card__note">
+            Contagem de decisões que citam cada precedente. Uma decisão pode citar mais de um
+            precedente.
+          </p>
+        )}
+      </section>
+    );
 
   return (
     <section className="panorama" aria-labelledby="adherence-title">

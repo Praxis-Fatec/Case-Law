@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -310,6 +310,7 @@ describe('a lista de reportes do gerente', () => {
       );
 
     const gerente = bar('gerente');
+    fireEvent.click(screen.getByRole('button', { name: /Abrir menu de/ }));
     expect(screen.getByRole('link', { name: /Reportes/ })).toHaveAttribute('href', REPORTS_PATH);
     gerente.unmount();
 

@@ -162,7 +162,8 @@ describe('the result tabs', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Pesquisar' }));
 
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+    const resultTabs = within(screen.getByRole('tablist', { name: 'Visualização dos resultados' }));
+    expect(resultTabs.getAllByRole('tab').map((t) => t.textContent)).toEqual([
       'Documentos',
       'Panorama',
     ]);

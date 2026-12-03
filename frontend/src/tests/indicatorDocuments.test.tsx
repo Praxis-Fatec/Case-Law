@@ -304,7 +304,9 @@ it('intersects original bounds and never turns incompatible selections into an u
 it('opens one dimension at a time by keyboard without reloading indicators', async () => {
   const requests = api();
   const user = await panorama();
-  expect(screen.getByRole('heading', { name: 'Panorama', level: 1 })).toBeInTheDocument();
+  expect(
+    screen.getByRole('heading', { name: 'Panorama do recorte', level: 1 }),
+  ).toBeInTheDocument();
   const courts = screen.getByRole('button', { name: 'Onde o tema se concentra' });
   const temporal = screen.getByRole('button', { name: 'Como o volume mudou' });
   const outcomes = screen.getByRole('button', { name: 'Como os recursos foram julgados' });

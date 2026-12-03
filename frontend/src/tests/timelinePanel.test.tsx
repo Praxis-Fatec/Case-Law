@@ -109,9 +109,8 @@ it('loads the applied search in Panorama, including court and dates, only once p
   await user.click(screen.getByRole('button', { name: 'Pesquisar' }));
   expect(requests()).toHaveLength(0);
   await openTimeline(user);
-  await card().findByRole('table');
-  expect(within(card().getByRole('table')).getByText('12')).toBeInTheDocument();
-  expect(card().getByRole('table').parentElement).toHaveClass('sr-only');
+  await card().findByRole('button', { name: /Consultar documentos de/ });
+  expect(card().getByText('12')).toBeInTheDocument();
   expect(card().queryByText('Consultar documentos por período')).toBeNull();
   expect(card().queryByText('Consultar valores por período')).toBeNull();
   expect(card().queryByText(/Agrupamento pela data/)).toBeNull();
@@ -134,7 +133,7 @@ it('retries a failed temporal request without presenting failure as an empty ser
   await card().findByRole('alert');
   expect(card().queryByText(/Nenhum dado temporal/)).toBeNull();
   await user.click(card().getByRole('button', { name: 'Tentar novamente o gráfico temporal' }));
-  await card().findByRole('table');
+  await card().findByRole('button', { name: /Consultar documentos de/ });
   expect(calls).toBe(2);
 });
 
@@ -180,8 +179,8 @@ it('keeps the coverage warning visible and identifies a single period', async ()
   await user.click(screen.getByRole('button', { name: 'Pesquisar' }));
   await openTimeline(user);
   expect(await card().findByText('O recorte contém um único período.')).toBeInTheDocument();
-  expect(screen.getByText(/Os tribunais têm janelas de cobertura diferentes/)).toBeVisible();
-  await waitFor(() => expect(document.querySelector('.recharts-area-dot')).not.toBeNull());
+  expect(screen.getByRole('link', { name: 'Consultar cobertura' })).toBeVisible();
+  expect(card().getByRole('button', { name: /Consultar documentos de/ })).toBeVisible();
 });
 
 it.each([
@@ -275,10 +274,8 @@ it.each([false, true])(
     );
     const total = Number(document.querySelector('.search-summary strong')!.textContent);
     await openTimeline(user);
-    const table = await card().findByRole('table');
-    const sum = within(table)
-      .getAllByRole('cell')
-      .reduce((n, cell) => n + Number(cell.textContent), 0);
+    const bars = await card().findAllByRole('button', { name: /Consultar documentos de/ });
+    const sum = bars.reduce((n, bar) => n + Number(bar.querySelector('strong')!.textContent), 0);
     expect(sum).toBe(total);
     expect(requests[0].searchParams.getAll('tribunal')).toEqual(
       requests[1].searchParams.getAll('tribunal'),

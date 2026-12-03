@@ -34,28 +34,7 @@ function searchesMade() {
 
 const box = () => screen.getByRole('searchbox', { name: 'Pesquisar decisões' });
 
-it('says beside the box that quotation marks search the exact phrase', async () => {
-  resetBuffer();
-  searchesMade();
-  renderApp('/', [], false);
-  expect(await screen.findByText(/Use aspas para pesquisar a frase exata/)).toBeVisible();
-  expect(screen.getByRole('button', { name: /Exemplo: "prescrição intercorrente"/ })).toBeVisible();
-});
-
-it('fills the box with the quoted example, and only searches it when asked', async () => {
-  resetBuffer();
-  const searches = searchesMade();
-  renderApp('/', [], false);
-  await userEvent.click(screen.getByRole('button', { name: /Exemplo:/ }));
-  expect(box()).toHaveValue('"prescrição intercorrente"');
-  expect(box()).toHaveFocus();
-  expect(searches).toHaveLength(0);
-  await userEvent.click(screen.getByRole('button', { name: 'Pesquisar' }));
-  await waitFor(() => expect(searches).toHaveLength(1));
-  expect(searches[0].searchParams.get('q')).toBe('"prescrição intercorrente"');
-});
-
-it('leaves the expression typed by whoever ignores the hint untouched', async () => {
+it('preserves the typed search expression', async () => {
   resetBuffer();
   const searches = searchesMade();
   renderApp('/', [], false);

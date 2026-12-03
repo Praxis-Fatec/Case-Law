@@ -124,7 +124,11 @@ function installApi({
 const topBar = () =>
   screen.getByRole('navigation', { name: 'Informações do sistema' }).closest('header')!;
 
-const coverageLink = () => within(topBar()).getByRole('link', { name: /Cobertura da base/ });
+const coverageLink = () => {
+  const trigger = screen.getByRole('button', { name: /Abrir menu de/ });
+  if (trigger.getAttribute('aria-expanded') !== 'true') fireEvent.click(trigger);
+  return screen.getByRole('link', { name: /Cobertura da base/ });
+};
 
 const summary = () => within(screen.getByRole('region', { name: 'Resumo da base' }));
 
@@ -165,7 +169,7 @@ afterEach(() => {
 });
 
 describe('the top bar', () => {
-  it('holds the brand, the search, the two ways out and the account', () => {
+  it('keeps the search beside the brand and secondary links inside the account', () => {
     // Lista fechada de propósito: o que entra na barra entra por decisão, e
     // este teste é onde alguém percebe que acrescentou algo sem querer.
 
@@ -177,23 +181,13 @@ describe('the top bar', () => {
     // link dizendo "Pesquisa" ao lado dela.
     expect(bar.getByRole('link', { name: 'Jusmap — início' })).toHaveAttribute('href', '/');
     expect(bar.getByRole('img', { name: 'Jusmap' })).toHaveAttribute('src', '/jusmap-logo.png');
-    expect(bar.getAllByRole('link').map((link) => link.textContent)).toEqual([
-      '',
-      'Cobertura da baseInformações do sistema',
-      'Itens salvos',
-      'UsuáriosQuem tem acesso',
-      'ReportesClassificações contestadas',
-    ]);
-    expect(bar.getByRole('searchbox', { name: 'Pesquisar decisões' })).toBeInTheDocument();
-    // "Sair" vem primeiro porque a conta fica na linha da marca, acima da
-    // linha da busca.
-    expect(bar.getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Sair',
-      'Filtros',
-      'Pesquisar',
-      // A dica de sintaxe fica abaixo da barra, e o exemplo dela é um botão.
-      'Exemplo: "prescrição intercorrente"',
-    ]);
+    expect(bar.getAllByRole('link').map((link) => link.textContent)).toEqual(['', 'Itens salvos']);
+    expect(bar.getByRole('searchbox')).toBeInTheDocument();
+    expect(bar.getByRole('button', { name: /Abrir menu de/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(bar.queryByRole('link', { name: /Cobertura da base/ })).toBeNull();
     expect(bar.getByText('Ana Almeida Costa')).toBeInTheDocument();
   });
 
@@ -214,8 +208,20 @@ describe('the top bar', () => {
     const bar = within(topBar());
 
     expect(bar.queryByRole('searchbox')).toBeNull();
-    // Só o botão de sair: nada da busca sobra numa tela que não é dela.
-    expect(bar.getAllByRole('button').map((button) => button.textContent)).toEqual(['Sair']);
+    expect(bar.getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('opens account navigation and restores focus when dismissed', () => {
+    installApi();
+    renderApp();
+    const trigger = screen.getByRole('button', { name: /Abrir menu de/ });
+    fireEvent.click(trigger);
+    const account = screen.getByRole('dialog', { name: 'Conta e acesso' });
+    expect(within(account).getByRole('link', { name: /Reportes/ })).toBeVisible();
+    expect(within(account).getByRole('link', { name: /Cobertura da base/ })).toBeVisible();
+    fireEvent(account, new Event('cancel', { cancelable: true }));
+    expect(screen.queryByRole('dialog', { name: 'Conta e acesso' })).toBeNull();
+    expect(trigger).toHaveFocus();
   });
 
   it('reaches the coverage from the search screen', async () => {

@@ -138,10 +138,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 const drawer = () => within(screen.getByRole('dialog'));
-const opener = (court = 'STJ', code = 198) =>
-  screen.getByRole('button', {
+const opener = (court = 'STJ', code = 198) => {
+  const selector = screen.queryByRole('combobox', { name: /Tribunal e classe/ });
+  if (selector) fireEvent.change(selector, { target: { value: JSON.stringify([court, code]) } });
+  return screen.getByRole('button', {
     name: new RegExp(`Consultar decisões da turma Turma A no ${court}, classe CNJ ${code}:`),
   });
+};
 async function openPanorama() {
   const user = userEvent.setup();
   renderApp();

@@ -222,10 +222,11 @@ describe('SCRUM-285 — panel-divergence acceptance', () => {
 
   it('keeps both insufficient-volume panels visible and readable without a signal or p-value', async () => {
     installApi(true);
-    await openPanorama();
+    const user = await openPanorama();
     expect(panel().getAllByRole('article')).toHaveLength(2);
     expect(panel().getAllByText('5', { selector: '.divergence__count strong' })).toHaveLength(2);
     expect(panel().getAllByText(/Volume insuficiente/)).toHaveLength(2);
+    await user.click(panel().getByText(/Compara\u00e7\u00f5es estat\u00edsticas/));
     const explanation = panel().getByText('Amostra insuficiente para uma conclusão estatística.');
     expect(explanation).toBeVisible();
     expect(explanation.closest('details')).not.toHaveClass('divergence__pair--signal');
@@ -263,8 +264,9 @@ describe('SCRUM-285 — panel-divergence acceptance', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(currentAddress()).toBe('/');
     expect(screen.getByRole('tab', { name: 'Panorama' })).toHaveAttribute('aria-selected', 'true');
-    expect(panel().getByText('Diferença estatística na distribuição dos resultados')).toBeVisible();
     await waitFor(() => expect(trigger).toHaveFocus());
+    await user.click(panel().getByText(/Compara\u00e7\u00f5es estat\u00edsticas/));
+    expect(panel().getByText('Diferença estatística na distribuição dos resultados')).toBeVisible();
     expect(requests.filter(({ url }) => url.pathname === '/indicators/divergence')).toHaveLength(1);
   });
 });
