@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { waitFor, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CitedLegislation from '../components/CitedLegislation';
@@ -93,14 +93,10 @@ describe('os três estados da história', () => {
     expect(await screen.findByText('Decreto-Lei 3.365/1941, art. 26, §2º')).toBeInTheDocument();
   });
 
-  it('o estado vazio diz que não há referência catalogada, e não é falha', async () => {
-    block();
-
-    const texto = await screen.findByText(/Nenhuma referência legislativa catalogada/);
-
-    expect(texto).toBeInTheDocument();
-    // Uma resposta não se anuncia como falha.
-    expect(screen.queryByText(/Não foi possível consultar/)).not.toBeInTheDocument();
+  it('hides the section when no records are returned', async () => {
+    vi.stubGlobal('fetch', answering({ results: [] }));
+    const { container } = block();
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
   it('a referência não reconhecida aparece crua, e dito que é crua', async () => {
@@ -120,12 +116,10 @@ describe('o que mais pode acontecer', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/Procurando a legislação/);
   });
 
-  it('a falha é falha, não ausência de lei', async () => {
-    vi.stubGlobal('fetch', answering({ detail: 'nope' }, false));
-    block();
-
-    expect(await screen.findByText(/Não foi possível consultar a legislação/)).toBeInTheDocument();
-    expect(screen.queryByText(/Nenhuma referência legislativa/)).not.toBeInTheDocument();
+  it('hides the section when the service is unavailable', async () => {
+    vi.stubGlobal('fetch', answering({}, false));
+    const { container } = block();
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 });
 

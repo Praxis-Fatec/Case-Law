@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -95,14 +95,22 @@ const byIdentifier =
     return found ? json(found) : json({ detail: 'Decision not found.' }, 404);
   };
 
-function renderDetail(decision: Decision) {
+async function renderDetail(decision: Decision, query?: string) {
   installApi(() => json(decision));
   render(
     <MemoryRouter>
-      <DecisionDetail id="detail" source={decision.source} identifier={decision.identifier} />
+      <DecisionDetail
+        id="detail"
+        source={decision.source}
+        identifier={decision.identifier}
+        query={query}
+      />
     </MemoryRouter>,
   );
-  return screen.findByRole('heading', { level: 2 });
+  await waitFor(() =>
+    expect(screen.getByRole('complementary')).toHaveAttribute('aria-busy', 'false'),
+  );
+  return screen.getByRole('heading', { level: 2 });
 }
 
 const meta = () =>
@@ -111,6 +119,78 @@ const meta = () =>
       .getAllByRole('term')
       .map((term) => [term.textContent, term.nextElementSibling?.textContent]),
   );
+
+describe('the detail reading layout', () => {
+  it('identifies a publication date without presenting it as a judgment date', async () => {
+    await renderDetail({ ...STRUCTURED, judged_on: null });
+    expect(document.querySelector('.decision-detail__byline')).toHaveTextContent(
+      'Publicado em 18/06/2026',
+    );
+    expect(document.querySelector('.decision-detail__byline')).not.toHaveTextContent('Julgado em');
+  });
+
+  it('keeps the process title and the complete headnote in the reading body', async () => {
+    const heading = await renderDetail(STRUCTURED, 'execução fiscal');
+    expect(heading).toHaveTextContent(`Processo ${STRUCTURED.case_number}`);
+    expect(heading).not.toHaveTextContent(STRUCTURED.sections!.headnote);
+    const headnote = document.querySelector('.decision-detail__headnote');
+    expect(headnote).toHaveTextContent(STRUCTURED.sections!.headnote);
+    expect(headnote?.querySelectorAll('mark')).toHaveLength(2);
+    expect(meta()['Classe processual (código CNJ)']).toBe('1116');
+    expect(screen.queryByText('ACÓRDÃO')).not.toBeInTheDocument();
+    expect(screen.queryByText('Abrir Mapa da tese')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Imprimir' })).not.toBeInTheDocument();
+  });
+
+  it('switches content by keyboard and returns to the complete ementa without requesting the decision again', async () => {
+    const withGrounds = {
+      ...STRUCTURED,
+      precedents: [
+        {
+          court: 'STJ',
+          kind: 'sumula',
+          number: 7,
+          text: 'Reexame de prova.',
+          status: null,
+          settled_on: null,
+          snippet: 'Súmula 7 do STJ.',
+          adherence: 'mencionou',
+          resolved: true,
+          court_stated: true,
+        },
+      ],
+    };
+    const api = installApi(() => json(withGrounds));
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <DecisionDetail id="tabs" source={STRUCTURED.source} identifier={STRUCTURED.identifier} />
+      </MemoryRouter>,
+    );
+    await screen.findByRole('heading', { level: 2 });
+    const first = screen.getByRole('tab', { name: 'Ementa' });
+    first.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Fundamentos citados' })).toHaveFocus();
+    expect(screen.getByRole('tabpanel', { name: 'Fundamentos citados' })).toBeVisible();
+    expect(screen.queryByRole('tabpanel', { name: 'Ementa' })).not.toBeInTheDocument();
+    await user.keyboard('{End}');
+    expect(screen.getByRole('tab', { name: 'Fundamentos citados' })).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(screen.getByRole('tabpanel', { name: 'Ementa' })).toHaveTextContent(
+      STRUCTURED.sections!.ruling.replace(/\s+/g, ' '),
+    );
+    expect(api.details()).toHaveLength(1);
+  });
+
+  it('does not offer empty tabs or unavailable enrichment notices', async () => {
+    await renderDetail(STRUCTURED);
+    await waitFor(() => expect(document.querySelector('.doctrine')).toBeNull());
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Ementa']);
+    expect(screen.queryByText(/bloco ficou de fora/)).not.toBeInTheDocument();
+    expect(screen.getByRole('tabpanel', { name: 'Ementa' })).toBeVisible();
+  });
+});
 
 // jsdom lays nothing out, so it has no scrollIntoView; browsers do.
 beforeEach(() => {
@@ -310,7 +390,8 @@ describe('the panel states', () => {
     // sem este teste a garantia ficaria sendo um efeito colateral.
     await renderDetail(STRUCTURED);
 
-    expect(await screen.findByText(/Não foi possível consultar a doutrina/)).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('.doctrine')).toBeNull());
+    expect(screen.queryByRole('tab', { name: 'Doutrina relacionada' })).not.toBeInTheDocument();
 
     // E tudo que é da decisão continua lá: metadados, ementa e link oficial.
     expect(screen.getByText('JOÃO EGMONT')).toBeInTheDocument();

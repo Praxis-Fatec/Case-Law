@@ -203,6 +203,7 @@ export default function IndicatorDocumentsDrawer({
               id="indicator-decision-detail"
               source={chosen.source}
               identifier={chosen.identifier}
+              query={params?.q}
               back={{
                 label: 'Voltar aos documentos do indicador',
                 onClick: () => {

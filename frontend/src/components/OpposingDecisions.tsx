@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight, WarningCircle } from '@phosphor-icons/react';
+import { ArrowRight } from '@phosphor-icons/react';
 
 import { getOpposingDecisions, type Contrary, type Opposition } from '../api/opposing';
 import { detailPath } from './decisionAddress';
@@ -37,6 +37,7 @@ type OpposingDecisionsProps = {
   source: string;
   identifier: string;
   headingId: string;
+  onAvailabilityChange?: (available: boolean) => void;
 };
 
 type State =
@@ -108,6 +109,7 @@ export default function OpposingDecisions({
   source,
   identifier,
   headingId,
+  onAvailabilityChange,
 }: OpposingDecisionsProps) {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [limit, setLimit] = useState(FIRST_LIMIT);
@@ -133,7 +135,7 @@ export default function OpposingDecisions({
       },
       () => {
         if (active) {
-          setState({ status: 'failed' });
+          setState((current) => (current.status === 'loaded' ? current : { status: 'failed' }));
           setPending(false);
         }
       },
@@ -153,6 +155,12 @@ export default function OpposingDecisions({
   // number it was not told.
   const cut = found.length >= limit;
 
+  const available = state.status === 'loaded' && state.opposition.results.length > 0;
+  useEffect(() => {
+    onAvailabilityChange?.(available);
+  }, [available, onAvailabilityChange]);
+  if (state.status === 'failed' || (state.status === 'loaded' && !available)) return null;
+
   return (
     <section className="contraries" aria-labelledby={headingId} aria-busy={pending}>
       <h3 id={headingId} className="decision-detail__section-title">
@@ -169,27 +177,6 @@ export default function OpposingDecisions({
       {state.status === 'loading' && (
         <p className="contraries__state" role="status">
           Procurando decisões contrárias…
-        </p>
-      )}
-
-      {/* The distinction this block exists to keep: a failure is not an answer.
-          The endpoint answers 503 rather than an empty list so that "não
-          rodou" can be said out loud instead of passing for "não existe". */}
-      {state.status === 'failed' && (
-        <p className="contraries__state contraries__state--failed">
-          <WarningCircle size={15} weight="fill" aria-hidden="true" />
-          <span>
-            Não foi possível procurar decisões contrárias agora. Isso não quer dizer que não
-            existam: a busca não rodou. A decisão acima está completa; só este bloco ficou de fora.
-          </span>
-        </p>
-      )}
-
-      {state.status === 'loaded' && found.length === 0 && (
-        <p className="contraries__state">
-          Nenhuma decisão contrária conhecida. É a resposta comum — dezenove decisões em vinte não
-          têm nenhuma. A regra rodou e não achou outra decisão que tenha tratado de forma oposta um
-          precedente citado por esta.
         </p>
       )}
 

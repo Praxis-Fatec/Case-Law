@@ -100,12 +100,10 @@ describe('o método, que a RF20 exige por escrito', () => {
     expect(screen.getByText(/Relação por/)).toHaveTextContent(METHOD);
   });
 
-  it('é dito também quando não há nenhuma próxima', async () => {
-    block();
-
-    await screen.findByText(/Nenhuma decisão próxima/);
-
-    expect(screen.getByText(/Relação por/)).toHaveTextContent(METHOD);
+  it('hides the section when no records are returned', async () => {
+    vi.stubGlobal('fetch', answering({ results: [] }));
+    const { container } = block();
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
   it('é o que a resposta disse, e não um texto fixo na tela', async () => {
@@ -121,12 +119,14 @@ describe('o método, que a RF20 exige por escrito', () => {
   });
 
   it('distingue a relação calculada do vínculo oficial do tribunal', async () => {
+    vi.stubGlobal('fetch', answering({ results: [PROXIMA], method: METHOD }));
     block();
 
     expect(await screen.findByText(/o tribunal não apontou vínculo/)).toBeInTheDocument();
   });
 
   it('avisa que tratar do mesmo assunto não é decidir no mesmo sentido', async () => {
+    vi.stubGlobal('fetch', answering({ results: [PROXIMA], method: METHOD }));
     // A própria RF20 diz isto: proximidade semântica não prova identidade de
     // entendimento jurídico. Sem esta linha a tela sugere o contrário.
     block();
@@ -152,33 +152,10 @@ describe('os quatro estados', () => {
     expect(card(container)).toHaveTextContent('STJ · SEGUNDA SEÇÃO · 10/02/2026');
   });
 
-  it('nenhuma encontrada é resposta, e diz por quê', async () => {
-    block();
-
-    const texto = await screen.findByText(/Nenhuma decisão próxima/);
-
-    expect(texto).toHaveTextContent(/termo raro o bastante/);
-    // Uma resposta não se anuncia como falha.
-    expect(screen.queryByText(/Não foi possível procurar/)).not.toBeInTheDocument();
-  });
-
-  it('indisponível é falha, e não se parece com a resposta vazia', async () => {
-    vi.stubGlobal('fetch', answering({ detail: 'A base não responde.' }, false));
-    block();
-
-    const falha = await screen.findByText(/Não foi possível procurar decisões próximas/);
-
-    expect(falha).toBeInTheDocument();
-    expect(screen.queryByText(/Nenhuma decisão próxima/)).not.toBeInTheDocument();
-  });
-
-  it('a falha diz que a decisão continua inteira', async () => {
-    // A regra de degradação, escrita na tela e não só no backend: quem lê
-    // precisa saber que perdeu este bloco e nada mais.
+  it('hides the section when the service is unavailable', async () => {
     vi.stubGlobal('fetch', answering({}, false));
-    block();
-
-    expect(await screen.findByText(/A decisão acima está completa/)).toBeInTheDocument();
+    const { container } = block();
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 });
 

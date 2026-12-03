@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight, WarningCircle } from '@phosphor-icons/react';
+import { ArrowRight } from '@phosphor-icons/react';
 
 import { getRelatedDecisions, type Neighbour, type Relation } from '../api/related';
 import { detailPath } from './decisionAddress';
@@ -34,6 +34,7 @@ type RelatedDecisionsProps = {
   // The ementa on screen, which is where the matched stems are spelled from.
   ementa: string;
   headingId: string;
+  onAvailabilityChange?: (available: boolean) => void;
 };
 
 type State =
@@ -95,6 +96,7 @@ export default function RelatedDecisions({
   identifier,
   ementa,
   headingId,
+  onAvailabilityChange,
 }: RelatedDecisionsProps) {
   const [state, setState] = useState<State>({ status: 'loading' });
   const { search } = useLocation();
@@ -128,6 +130,12 @@ export default function RelatedDecisions({
   const method =
     state.status === 'loaded' ? (state.relation.method ?? FALLBACK_METHOD) : FALLBACK_METHOD;
 
+  const available = state.status === 'loaded' && state.relation.results.length > 0;
+  useEffect(() => {
+    onAvailabilityChange?.(available);
+  }, [available, onAvailabilityChange]);
+  if (state.status === 'failed' || (state.status === 'loaded' && !available)) return null;
+
   return (
     <section className="neighbours" aria-labelledby={headingId}>
       <h3 id={headingId} className="decision-detail__section-title">
@@ -143,27 +151,6 @@ export default function RelatedDecisions({
       {state.status === 'loading' && (
         <p className="neighbours__state" role="status">
           Procurando decisões sobre o mesmo assunto…
-        </p>
-      )}
-
-      {/* An answer and a failure read alike if they are written alike, and they
-          are not the same news: the first means the comparison ran and found
-          nothing close, the second that it did not run. */}
-      {state.status === 'failed' && (
-        <p className="neighbours__state neighbours__state--failed">
-          <WarningCircle size={15} weight="fill" aria-hidden="true" />
-          <span>
-            Não foi possível procurar decisões próximas agora. A decisão acima está completa; só
-            este bloco ficou de fora.
-          </span>
-        </p>
-      )}
-
-      {state.status === 'loaded' && state.relation.results.length === 0 && (
-        <p className="neighbours__state">
-          Nenhuma decisão próxima. A comparação rodou e não encontrou nada: ou esta ementa não traz
-          termo raro o bastante para procurar, o que acontece com 1,7% do acervo, ou nenhuma outra
-          decisão compartilha dois deles.
         </p>
       )}
 
