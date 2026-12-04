@@ -30,7 +30,14 @@ set +a
 docker compose pull
 docker compose up -d --remove-orphans
 
-for _ in $(seq 1 30); do
+# The backend loads the embedding model before it answers, which takes about
+# 90s on these machines. Sixty seconds of waiting failed a release on
+# 2026-12-03 that was healthy ten seconds after the workflow gave up: the
+# window has to be wider than the slowest honest start, not than the fastest.
+HEALTH_DELAY=2
+HEALTH_ATTEMPTS=90
+
+for _ in $(seq 1 "$HEALTH_ATTEMPTS"); do
     if curl -fsS "http://${BACKEND_BIND}:8000/health" | grep -q '"status":"ok"' \
         && curl -fsS -o /dev/null "http://${FRONTEND_BIND}:8001/"; then
         echo "health ok"
@@ -39,10 +46,10 @@ for _ in $(seq 1 30); do
         fi
         exit 0
     fi
-    sleep 2
+    sleep "$HEALTH_DELAY"
 done
 
-echo "the api or the interface did not answer within 60s" >&2
+echo "the api or the interface did not answer within $((HEALTH_ATTEMPTS * HEALTH_DELAY))s" >&2
 docker compose ps --format '{{.Service}} {{.Status}}'
 docker compose logs --tail=50 backend frontend
 exit 1

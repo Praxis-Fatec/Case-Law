@@ -54,6 +54,46 @@ def test_a_missing_secret_stops_the_release_instead_of_defaulting() -> None:
         )
 
 
+MODEL_LOAD_SECONDS = 90
+
+
+def _release_script() -> str:
+    return (DEPLOY / "release.sh").read_text(encoding="utf-8")
+
+
+def _number(name: str, script: str) -> int:
+    found = re.search(rf"^{name}=(\d+)$", script, re.MULTILINE)
+    assert found is not None, f"{name} is not set in release.sh"
+    return int(found.group(1))
+
+
+def test_the_health_window_outlasts_the_slowest_honest_start() -> None:
+    """
+    The API answers once the embedding model is loaded, which takes about 90s.
+
+    A window narrower than that fails a release the machine completes moments
+    later — which is what happened on 2026-12-03, when the workflow gave up ten
+    seconds before the containers reported healthy.
+    """
+    script = _release_script()
+    window = _number("HEALTH_ATTEMPTS", script) * _number("HEALTH_DELAY", script)
+
+    assert window >= MODEL_LOAD_SECONDS * 1.5
+
+
+def test_the_failure_says_how_long_it_actually_waited() -> None:
+    """
+    The number in the message is computed, not typed.
+
+    It was typed before, and widening the loop left the message quoting a
+    window nobody waited: whoever read the log went looking for a sixty-second
+    failure that never happened.
+    """
+    script = _release_script()
+
+    assert "did not answer within $((HEALTH_ATTEMPTS * HEALTH_DELAY))s" in script
+
+
 def _env_after_release(tmp_path: Path, existing: str | None) -> str:
     """
     Run the part of `release.sh` that prepares the environment file, with the
