@@ -41,6 +41,15 @@ FILTER_LABELS = {
 }
 
 
+def grouped(value: int) -> str:
+    """
+    One number, one shape. The cover wrote `5.001` while the indicators wrote
+    `5001` for the same count, in the same document, which reads as two
+    different figures to anyone comparing them.
+    """
+    return f"{value:,}".replace(",", ".")
+
+
 def display(value: Any) -> str:
     if value is None or not str(value).strip():
         return NOT_INFORMED
@@ -187,9 +196,11 @@ def indicator_sections(dataset: ExportDataset) -> str:
     total = dataset.total
     classified = data.outcomes.classified
     courts = [(court.abbreviation, court.decisions) for court in data.courts.courts]
-    court_text = "; ".join(f"{escape(name)}: {count}" for name, count in courts)
+    court_text = "; ".join(
+        f"{escape(name)}: {grouped(count)}" for name, count in courts
+    )
     period_rows = "".join(
-        f"<tr><td>{period_label(p.period, data.timeline.granularity)}</td><td>{p.decisions}</td></tr>"
+        f"<tr><td>{period_label(p.period, data.timeline.granularity)}</td><td>{grouped(p.decisions)}</td></tr>"
         for p in data.timeline.periods
     )
     outcomes = [
@@ -198,10 +209,10 @@ def indicator_sections(dataset: ExportDataset) -> str:
     ]
     outcome_rows = "".join(
         "<tr><td>" + escape(OUTCOME_LABELS.get(o.outcome, o.outcome)) + "</td>"
-        f"<td>{o.decisions}</td><td>"
+        f"<td>{grouped(o.decisions)}</td><td>"
         + (
             f"{o.share:.1f}".replace(".", ",")
-            + f"% de {classified} decisões classificadas"
+            + f"% de {grouped(classified)} decisões classificadas"
             if classified
             else "Sem base classificada para percentual"
         )
@@ -212,16 +223,16 @@ def indicator_sections(dataset: ExportDataset) -> str:
         data.timeline.granularity
     ]
     return f"""<section class="indicator"><h2>Volume por tribunal</h2>
-<p>Base de cálculo: {total} decisões do recorte.</p>
+<p>Base de cálculo: {grouped(total)} decisões do recorte.</p>
 {horizontal_chart(courts, "Volume por tribunal")}<p>{court_text}.</p></section>
 <section class="indicator"><h2>Evolução temporal</h2>
-<p>Base de cálculo: {total} decisões do recorte. Granularidade {granularity}.
+<p>Base de cálculo: {grouped(total)} decisões do recorte. Granularidade {granularity}.
 Os períodos intermediários sem decisões são apresentados com zero.</p>
 {timeline_chart(data)}<table><thead><tr><th>Período</th><th>Decisões</th></tr></thead>
 <tbody>{period_rows}</tbody></table></section>
 <section class="indicator"><h2>Resultado dos recursos</h2>
-<p>Base dos percentuais: {classified} decisões classificadas de {total} decisões do recorte.
-Sem classificação: {data.outcomes.unclassified} de {total} decisões.</p>
+<p>Base dos percentuais: {grouped(classified)} decisões classificadas de {grouped(total)} decisões do recorte.
+Sem classificação: {grouped(data.outcomes.unclassified)} de {grouped(total)} decisões.</p>
 {horizontal_chart(outcomes, "Resultado dos recursos")}
 <table><thead><tr><th>Resultado</th><th>Decisões</th><th>Proporção e denominador</th></tr></thead>
 <tbody>{outcome_rows}</tbody></table>
@@ -232,9 +243,10 @@ Os percentuais são arredondados; as contagens são a referência para a soma.</
 def methodology_section(dataset: ExportDataset) -> str:
     data = dataset.indicators
     knowledge_text = (
-        f"Quanto ao conhecimento do recurso, {data.with_knowledge} de {dataset.total} "
-        f"decisões têm classificação e {dataset.total - data.with_knowledge} de "
-        f"{dataset.total} não têm. Um registro ausente não permite concluir que o "
+        f"Quanto ao conhecimento do recurso, {grouped(data.with_knowledge)} de "
+        f"{grouped(dataset.total)} decisões têm classificação e "
+        f"{grouped(dataset.total - data.with_knowledge)} de "
+        f"{grouped(dataset.total)} não têm. Um registro ausente não permite concluir que o "
         "recurso deixou de ser conhecido."
         if data.with_knowledge is not None
         else "A classificação de conhecimento do recurso não está disponível nesta "
@@ -242,7 +254,7 @@ def methodology_section(dataset: ExportDataset) -> str:
     )
     coverage = "".join(
         f"<tr><td>{escape(c.court)}</td><td>{escape(display(c.first))} a {escape(display(c.last))}</td>"
-        f"<td>{c.with_class} de {c.documents}</td></tr>"
+        f"<td>{grouped(c.with_class)} de {grouped(c.documents)}</td></tr>"
         for c in data.coverage
     )
     return f"""<section class="methodology"><h2>Metodologia e limites da análise</h2>
@@ -335,9 +347,9 @@ def render_export_html(
         filters.append(
             f"<div><dt>{escape(label)}</dt><dd>{escape(rendered)}</dd></div>"
         )
-    count = f"{dataset.total:,}".replace(",", ".")
-    included = f"{len(dataset.decisions):,}".replace(",", ".")
-    ceiling = f"{MAX_EXPORT_DECISIONS:,}".replace(",", ".")
+    count = grouped(dataset.total)
+    included = grouped(len(dataset.decisions))
+    ceiling = grouped(MAX_EXPORT_DECISIONS)
     if dataset.decisions:
         entries = "".join(
             decision_entry(i, row) for i, row in enumerate(dataset.decisions, 1)

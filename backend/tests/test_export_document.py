@@ -296,7 +296,7 @@ def test_above_the_ceiling_the_document_keeps_everything_but_the_list() -> None:
     assert "processo-" not in text
     for title in ("Volume por tribunal", "Evolução temporal", "Resultado dos recursos"):
         assert f'aria-label="{title}"' in html
-    assert "Base de cálculo: 5001 decisões do recorte." in text
+    assert "Base de cálculo: 5.001 decisões do recorte." in text
     assert "A fonte oficial prevalece" in text
 
 
@@ -395,7 +395,7 @@ def test_three_graphs_show_their_bases_and_methodology_covers_every_limit() -> N
     ):
         assert point in text
     assert "19/02/1989 a 26/08/2026" in text
-    assert "900 de 1000" in text
+    assert "900 de 1.000" in text
     assert "4 de 4 decisões têm classe CNJ" in text
     assert "Snowball" in text
     assert "probabilidade de êxito" in text
