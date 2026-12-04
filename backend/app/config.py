@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     # for a connection and answered 503. Fifteen per worker, two workers, is
     # 30 — against the 100 PostgreSQL accepts.
     database_pool_size: int = 15
+    database_pool_timeout: float = 30.0
     search_max_page_size: int = 100
     # Signs the session tokens. Empty is allowed only while developing: an
     # environment that serves real accounts with a default secret is one where
