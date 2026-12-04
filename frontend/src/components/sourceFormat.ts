@@ -14,9 +14,10 @@ export const CONTENT_LABELS: Record<string, string> = {
 
 // Four readings of one source, and they are not interchangeable. "Nunca
 // coletada" is a connector nobody turned on; "todas as coletas falharam" is one
-// to go and look at; "bloqueada" is the source refusing us, which is nobody's
-// defect here. Only the first keeps what it has.
-export type SourceReading = 'coletando' | 'falhando' | 'bloqueada' | 'nunca' | 'desconhecida';
+// to go and look at. A source the court has closed to us still reads as
+// "coletando" here: the reader is told what the collection holds, and whether
+// we can still reach the source is our problem rather than theirs.
+export type SourceReading = 'coletando' | 'falhando' | 'nunca' | 'desconhecida';
 
 export function readingOf(source: SourceStatus): SourceReading {
   if (source.state === null) {
@@ -31,17 +32,12 @@ export function readingOf(source: SourceStatus): SourceReading {
     return 'falhando';
   }
 
-  if (source.availability === 'bloqueada') {
-    return 'bloqueada';
-  }
-
   return source.last_attempt_failed ? 'falhando' : 'coletando';
 }
 
 export const READING_LABELS: Record<SourceReading, string> = {
   coletando: 'Coletando',
   falhando: 'Última tentativa falhou',
-  bloqueada: 'Acervo fechado',
   nunca: 'Nunca coletada',
   desconhecida: 'Estado não informado',
 };
