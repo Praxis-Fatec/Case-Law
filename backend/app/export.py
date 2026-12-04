@@ -19,6 +19,15 @@ from app.api.decisions import (
 )
 from app.export_indicators import ExportIndicators, collect_export_indicators
 
+MAX_EXPORT_DECISIONS = 5000
+"""
+The ceiling for the decision list, not for the export.
+
+Past it the list is left out and the document still describes the whole cut:
+building the list generates a ts_headline for every row, and a cut of hundreds
+of thousands spends minutes on excerpts before the renderer is reached.
+"""
+
 
 class ExportRefused(ValueError):
     code = "empty"
@@ -96,17 +105,21 @@ def collect_export(
 
         # Expensive rank and excerpt generation run only after accepting the
         # count. The excerpt is the same ts_headline used by the search cards.
-        rows = connection.execute(
-            f"""SELECT fonte_codigo, identificador_fonte, tribunal_sigla, processo,
-                orgao_julgador, relator, classe_cnj, data_referencia,
-                data_julgamento, data_publicacao, resultado, deliberacao,
-                url_fonte, link_valido, {SNIPPET} AS snippet
-            FROM core.decisao WHERE {MATCH}{filters}
-            {ordering}""",
-            {**parameters, "snippet_options": SNIPPET_OPTIONS, "highlight": q},
-        ).fetchall()
+        # Past the ceiling the list is left out of the document rather than
+        # built: the reader still gets the indicators, and nothing times out.
+        rows: list[DictRow] = []
+        if total <= MAX_EXPORT_DECISIONS:
+            rows = connection.execute(
+                f"""SELECT fonte_codigo, identificador_fonte, tribunal_sigla, processo,
+                    orgao_julgador, relator, classe_cnj, data_referencia,
+                    data_julgamento, data_publicacao, resultado, deliberacao,
+                    url_fonte, link_valido, {SNIPPET} AS snippet
+                FROM core.decisao WHERE {MATCH}{filters}
+                {ordering}""",
+                {**parameters, "snippet_options": SNIPPET_OPTIONS, "highlight": q},
+            ).fetchall()
         indicators = collect_export_indicators(
-            connection, q, parameters, rows, filters_sql=filters
+            connection, q, parameters, filters_sql=filters
         )
     return ExportDataset(
         total=total,

@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 from playwright.sync_api import sync_playwright
 
-from app.export import ExportDataset
+from app.export import MAX_EXPORT_DECISIONS, ExportDataset
 from app.export_indicators import ExportIndicators
 
 # Match decisionFormat.ts, outcomeFormat.ts and ResultsSort.tsx. Contract tests
@@ -282,10 +282,26 @@ citar ou interpretar uma decisão. Frequência não representa relevância jurí
 probabilidade de êxito ou previsão de resultado futuro.</p></section>"""
 
 
+def list_is_complete(dataset: ExportDataset) -> bool:
+    """
+    Whether the decision list says everything it claims to say.
+
+    Below the ceiling the list is the whole cut, so a length that disagrees
+    with the total is a cut that lost rows between the count and the fetch.
+    Above it there is no list at all, on purpose, and an empty one is what the
+    document expects: the note in its place says the list was omitted and the
+    indicators still describe the entire cut.
+    """
+    if dataset.decisions:
+        return len(dataset.decisions) == dataset.total
+
+    return dataset.total > MAX_EXPORT_DECISIONS
+
+
 def render_export_html(
     dataset: ExportDataset, *, generated_at: datetime | None = None
 ) -> str:
-    if dataset.total < 1 or dataset.total != len(dataset.decisions):
+    if dataset.total < 1 or not list_is_complete(dataset):
         raise ValueError("A document requires a complete, nonempty export dataset.")
     data = dataset.indicators
     if (
@@ -320,9 +336,20 @@ def render_export_html(
             f"<div><dt>{escape(label)}</dt><dd>{escape(rendered)}</dd></div>"
         )
     count = f"{dataset.total:,}".replace(",", ".")
-    entries = "".join(
-        decision_entry(i, row) for i, row in enumerate(dataset.decisions, 1)
-    )
+    included = f"{len(dataset.decisions):,}".replace(",", ".")
+    ceiling = f"{MAX_EXPORT_DECISIONS:,}".replace(",", ".")
+    if dataset.decisions:
+        entries = "".join(
+            decision_entry(i, row) for i, row in enumerate(dataset.decisions, 1)
+        )
+    else:
+        entries = (
+            '<p class="note">A lista de decisões foi omitida porque este recorte '
+            f"tem {count} decisões, acima das {ceiling} que cabem em um documento. "
+            "Os indicadores acima descrevem o recorte inteiro. Para obter a lista, "
+            "estreite a pesquisa por tribunal, por período ou por órgão julgador."
+            "</p>"
+        )
     return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>Case Law — Referências do recorte</title><style>
@@ -361,7 +388,7 @@ thead {{ display:table-header-group; }} tr {{ break-inside:avoid; }}
 <h3>Filtros aplicados</h3><dl class="filters">{"".join(filters)}</dl>
 <p><b>Ordenação:</b> {ORDER_LABELS[dataset.order]}<br>
 <b>Total de decisões do recorte:</b> {count}<br>
-<b>Decisões neste documento:</b> {count}<br>
+<b>Decisões neste documento:</b> {included}<br>
 <b>Gerado em:</b> {escape(timestamp)}</p>
 <p class="note">A ordem preserva a pesquisa aplicada. Os trechos de ementa
 reproduzem a seleção textual da busca. A data de referência utiliza a data do
@@ -383,6 +410,7 @@ def render_export_pdf(
         playwright.chromium.launch() as browser,
     ):
         page = browser.new_page(java_script_enabled=False)
+        page.set_default_timeout(240_000)
         page.route("**/*", lambda route: route.abort())
         page.set_content(document, wait_until="load")
         return page.pdf(

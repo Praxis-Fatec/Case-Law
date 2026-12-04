@@ -24,7 +24,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.api.decisions import DEFAULT_ORDER, SEARCH_RESPONSES, Order
 from app.db import get_own_connection
-from app.export import ExportRefused, collect_export
+from app.export import MAX_EXPORT_DECISIONS, ExportRefused, collect_export
 from app.export_document import render_export_pdf
 
 router = APIRouter(prefix="/exports", tags=["search"])
@@ -48,10 +48,10 @@ class ExportRequest(BaseModel):
 
 
 class ExportOptions(BaseModel):
-    max_decisions: None = None
+    max_decisions: int = MAX_EXPORT_DECISIONS
 
 
-@router.get("/options", summary="Export options; null means no decision limit")
+@router.get("/options", summary="Export options; the ceiling for the decision list")
 def export_options() -> ExportOptions:
     return ExportOptions()
 

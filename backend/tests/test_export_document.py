@@ -18,7 +18,7 @@ from app.api.indicators import (
     VolumeByCourt,
     VolumeByPeriod,
 )
-from app.export import ExportDataset
+from app.export import MAX_EXPORT_DECISIONS, ExportDataset
 from app.export_document import (
     DELIBERATION_LABELS,
     NOT_INFORMED,
@@ -262,6 +262,53 @@ def test_document_labels_match_the_existing_interface() -> None:
 def test_refuses_empty_or_incomplete_datasets(data: ExportDataset) -> None:
     with pytest.raises(ValueError, match="complete, nonempty"):
         render_export_pdf(data)
+
+
+def above_the_ceiling(total: int = MAX_EXPORT_DECISIONS + 1) -> ExportDataset:
+    """
+    A cut too large for a decision list.
+
+    The indicators describe the whole cut, exactly as the collector reads them,
+    and the list is empty because the collector never fetched it.
+    """
+    return dataset(total)._replace(decisions=[])
+
+
+def test_a_list_lost_below_the_ceiling_is_still_refused() -> None:
+    """
+    An empty list under the ceiling is not an omission, it is a loss.
+
+    Relaxing the invariant for the cuts that omit the list on purpose must not
+    accept a cut that counted decisions and then came back with none of them.
+    """
+    with pytest.raises(ValueError, match="complete, nonempty"):
+        render_export_html(dataset(3)._replace(decisions=[]))
+
+
+def test_above_the_ceiling_the_document_keeps_everything_but_the_list() -> None:
+    data = above_the_ceiling()
+    html = render_export_html(data, generated_at=GENERATED)
+    text = DocumentText(html).text
+    assert "A lista de decisões foi omitida" in text
+    assert "acima das 5.000" in text
+    assert "estreite a pesquisa por tribunal" in text
+    assert "Identificação da decisão" not in text
+    assert "processo-" not in text
+    for title in ("Volume por tribunal", "Evolução temporal", "Resultado dos recursos"):
+        assert f'aria-label="{title}"' in html
+    assert "Base de cálculo: 5001 decisões do recorte." in text
+    assert "A fonte oficial prevalece" in text
+
+
+def test_above_the_ceiling_the_document_renders() -> None:
+    pdf = render_export_pdf(above_the_ceiling(), generated_at=GENERATED)
+    assert pdf.startswith(b"%PDF-")
+    reader = PdfReader(BytesIO(pdf))
+    text = "\n".join(page.extract_text() for page in reader.pages)
+    assert "A lista de decisões foi omitida" in text
+    assert "Total de decisões do recorte: 5.001" in text
+    assert "Decisões neste documento: 0" in text
+    assert "Identificação da decisão" not in text
 
 
 def test_generation_time_cannot_silently_assume_the_machine_timezone() -> None:
