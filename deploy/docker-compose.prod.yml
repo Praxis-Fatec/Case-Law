@@ -15,6 +15,7 @@ services:
       - ./qualidade.sql:/docker-entrypoint-initdb.d/04-qualidade.sql:ro
       - ./pesquisa.sql:/docker-entrypoint-initdb.d/05-pesquisa.sql:ro
       - ./medicao.sql:/docker-entrypoint-initdb.d/06-medicao.sql:ro
+    mem_limit: ${POSTGRES_MEMORY:-4g}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-caselaw} -d ${POSTGRES_DB:-caselaw}"]
       interval: 5s

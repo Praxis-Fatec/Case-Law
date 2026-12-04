@@ -70,6 +70,29 @@ def test_there_is_a_deploy_workflow_for_each_server() -> None:
     assert {path.name for path in WORKFLOWS.glob("deploy-*.yml")} == set(DEPLOYMENTS)
 
 
+def test_production_bounds_what_the_database_may_take_from_the_server() -> None:
+    """
+    The production server holds the whole product and several other projects in
+    7.75 GiB. An unbounded PostgreSQL there is one bad query away from having
+    the kernel choose which of them dies.
+
+    The bound belongs in the compose because that is what a release reapplies.
+    It was set with `docker update` on the running container instead, where it
+    is invisible to anyone reading the repository and is dropped the first time
+    the container is recreated — which every image change does.
+
+    Four gibibytes is what the capacity measurement of 22/11/2026 chose: the
+    same throughput as eight, and the cache hit rate still above ninety per
+    cent. Everything above it buys nothing and is taken from the backend, which
+    needs to hold an embedding model.
+    """
+    written = yaml.safe_load(
+        (DEPLOY / "docker-compose.prod.yml").read_text(encoding="utf-8")
+    )
+
+    assert written["services"]["postgres"]["mem_limit"] == "${POSTGRES_MEMORY:-4g}"
+
+
 def test_the_release_applies_the_schemas_to_a_database_that_already_exists() -> None:
     """
     The compose files mount every schema into `docker-entrypoint-initdb.d`, and
