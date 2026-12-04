@@ -71,20 +71,22 @@ def test_there_is_a_deploy_workflow_for_each_server() -> None:
     assert {path.name for path in WORKFLOWS.glob("deploy-*.yml")} == set(DEPLOYMENTS)
 
 
-@pytest.mark.parametrize("workflow", sorted(DEPLOYMENTS))
-def test_no_deploy_job_declares_an_environment(workflow: str) -> None:
+def test_the_production_release_is_recorded_against_its_environment() -> None:
     """
-    An `environment:` on a `workflow_run` job is a deploy that cannot run.
+    The release keeps `environment: producao`, which is what gives the server a
+    deployment history and a place to turn required reviewers back on without
+    touching this file.
 
-    GitHub checks the environment's deployment-branch rule against
-    `github.ref`, and `github.ref` in a `workflow_run` context is the default
-    branch rather than the branch whose checks passed. The production release
-    carried `environment: producao` against a rule admitting only `producao`,
-    and was refused in three seconds with no step run and nothing in the log to
-    say why. What the rule protected is the branch condition below.
+    It is safe to keep only because the environment no longer decides who may
+    deploy. GitHub checks a deployment-branch rule against `github.ref`, and in
+    a `workflow_run` context that is the default branch rather than the branch
+    whose checks passed: a rule admitting only `producao` refused every
+    automatic release in three seconds, with no step run and nothing in the log
+    to say why. That rule is set to admit any branch, and the branch is decided
+    by the condition the test below reads — in the repository, where a change to
+    it is reviewed, rather than in a settings page nobody opens.
     """
-    for name, job in _jobs(workflow).items():
-        assert "environment" not in job, f"{workflow}:{name} declares an environment"
+    assert _jobs("deploy-producao.yml")["release"]["environment"] == "producao"
 
 
 @pytest.mark.parametrize(("workflow", "branch"), sorted(DEPLOYMENTS.items()))

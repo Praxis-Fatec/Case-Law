@@ -84,16 +84,19 @@ jobs:
     name: Release to the production server
     runs-on: ubuntu-latest
     needs: build
-    # No `environment:`, and that is the fix for a deploy that was refused in
-    # three seconds with no step run. A job declaring an environment is checked
-    # against that environment's deployment-branch rule using `github.ref`, and
-    # in a `workflow_run` context `github.ref` is the default branch — `main`,
-    # never `producao`. A rule that only admits `producao` therefore refused
-    # every automatic release, while saying nothing a log would show.
+    # Kept for the deployment history GitHub records against it, and for the
+    # reviewers it can gate the release on later. It is kept only because the
+    # environment no longer decides who may deploy: its deployment-branch rule
+    # is checked against `github.ref`, and in a `workflow_run` context that is
+    # the default branch — `main`, never `producao`. A rule admitting only
+    # `producao` refused every automatic release in three seconds, with no step
+    # run and nothing in the log to say why. The rule now admits any branch.
     #
     # What the rule was protecting is the condition below instead: the same one
     # the build carries, repeated rather than inherited, because `needs` alone
-    # would let this job run on whatever the build had already accepted.
+    # would let this job run on whatever the build had already accepted. The
+    # branch lives here, in the repository, where a change to it is reviewed.
+    environment: producao
     if: >-
       (github.event_name == 'workflow_dispatch' &&
         github.ref_name == 'producao') ||
