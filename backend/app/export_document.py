@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 from playwright.sync_api import sync_playwright
 
-from app.export import ExportDataset
+from app.export import MAX_EXPORT_DECISIONS, ExportDataset
 from app.export_indicators import ExportIndicators
 
 # Match decisionFormat.ts, outcomeFormat.ts and ResultsSort.tsx. Contract tests
@@ -39,6 +39,15 @@ FILTER_LABELS = {
     "published_from": "Data de publicação — de",
     "published_to": "Data de publicação — até",
 }
+
+
+def grouped(value: int) -> str:
+    """
+    One number, one shape. The cover wrote `5.001` while the indicators wrote
+    `5001` for the same count, in the same document, which reads as two
+    different figures to anyone comparing them.
+    """
+    return f"{value:,}".replace(",", ".")
 
 
 def display(value: Any) -> str:
@@ -187,9 +196,11 @@ def indicator_sections(dataset: ExportDataset) -> str:
     total = dataset.total
     classified = data.outcomes.classified
     courts = [(court.abbreviation, court.decisions) for court in data.courts.courts]
-    court_text = "; ".join(f"{escape(name)}: {count}" for name, count in courts)
+    court_text = "; ".join(
+        f"{escape(name)}: {grouped(count)}" for name, count in courts
+    )
     period_rows = "".join(
-        f"<tr><td>{period_label(p.period, data.timeline.granularity)}</td><td>{p.decisions}</td></tr>"
+        f"<tr><td>{period_label(p.period, data.timeline.granularity)}</td><td>{grouped(p.decisions)}</td></tr>"
         for p in data.timeline.periods
     )
     outcomes = [
@@ -198,10 +209,10 @@ def indicator_sections(dataset: ExportDataset) -> str:
     ]
     outcome_rows = "".join(
         "<tr><td>" + escape(OUTCOME_LABELS.get(o.outcome, o.outcome)) + "</td>"
-        f"<td>{o.decisions}</td><td>"
+        f"<td>{grouped(o.decisions)}</td><td>"
         + (
             f"{o.share:.1f}".replace(".", ",")
-            + f"% de {classified} decisões classificadas"
+            + f"% de {grouped(classified)} decisões classificadas"
             if classified
             else "Sem base classificada para percentual"
         )
@@ -212,16 +223,16 @@ def indicator_sections(dataset: ExportDataset) -> str:
         data.timeline.granularity
     ]
     return f"""<section class="indicator"><h2>Volume por tribunal</h2>
-<p>Base de cálculo: {total} decisões do recorte.</p>
+<p>Base de cálculo: {grouped(total)} decisões do recorte.</p>
 {horizontal_chart(courts, "Volume por tribunal")}<p>{court_text}.</p></section>
 <section class="indicator"><h2>Evolução temporal</h2>
-<p>Base de cálculo: {total} decisões do recorte. Granularidade {granularity}.
+<p>Base de cálculo: {grouped(total)} decisões do recorte. Granularidade {granularity}.
 Os períodos intermediários sem decisões são apresentados com zero.</p>
 {timeline_chart(data)}<table><thead><tr><th>Período</th><th>Decisões</th></tr></thead>
 <tbody>{period_rows}</tbody></table></section>
 <section class="indicator"><h2>Resultado dos recursos</h2>
-<p>Base dos percentuais: {classified} decisões classificadas de {total} decisões do recorte.
-Sem classificação: {data.outcomes.unclassified} de {total} decisões.</p>
+<p>Base dos percentuais: {grouped(classified)} decisões classificadas de {grouped(total)} decisões do recorte.
+Sem classificação: {grouped(data.outcomes.unclassified)} de {grouped(total)} decisões.</p>
 {horizontal_chart(outcomes, "Resultado dos recursos")}
 <table><thead><tr><th>Resultado</th><th>Decisões</th><th>Proporção e denominador</th></tr></thead>
 <tbody>{outcome_rows}</tbody></table>
@@ -232,9 +243,10 @@ Os percentuais são arredondados; as contagens são a referência para a soma.</
 def methodology_section(dataset: ExportDataset) -> str:
     data = dataset.indicators
     knowledge_text = (
-        f"Quanto ao conhecimento do recurso, {data.with_knowledge} de {dataset.total} "
-        f"decisões têm classificação e {dataset.total - data.with_knowledge} de "
-        f"{dataset.total} não têm. Um registro ausente não permite concluir que o "
+        f"Quanto ao conhecimento do recurso, {grouped(data.with_knowledge)} de "
+        f"{grouped(dataset.total)} decisões têm classificação e "
+        f"{grouped(dataset.total - data.with_knowledge)} de "
+        f"{grouped(dataset.total)} não têm. Um registro ausente não permite concluir que o "
         "recurso deixou de ser conhecido."
         if data.with_knowledge is not None
         else "A classificação de conhecimento do recurso não está disponível nesta "
@@ -242,7 +254,7 @@ def methodology_section(dataset: ExportDataset) -> str:
     )
     coverage = "".join(
         f"<tr><td>{escape(c.court)}</td><td>{escape(display(c.first))} a {escape(display(c.last))}</td>"
-        f"<td>{c.with_class} de {c.documents}</td></tr>"
+        f"<td>{grouped(c.with_class)} de {grouped(c.documents)}</td></tr>"
         for c in data.coverage
     )
     return f"""<section class="methodology"><h2>Metodologia e limites da análise</h2>
@@ -282,10 +294,26 @@ citar ou interpretar uma decisão. Frequência não representa relevância jurí
 probabilidade de êxito ou previsão de resultado futuro.</p></section>"""
 
 
+def list_is_complete(dataset: ExportDataset) -> bool:
+    """
+    Whether the decision list says everything it claims to say.
+
+    Below the ceiling the list is the whole cut, so a length that disagrees
+    with the total is a cut that lost rows between the count and the fetch.
+    Above it there is no list at all, on purpose, and an empty one is what the
+    document expects: the note in its place says the list was omitted and the
+    indicators still describe the entire cut.
+    """
+    if dataset.decisions:
+        return len(dataset.decisions) == dataset.total
+
+    return dataset.total > MAX_EXPORT_DECISIONS
+
+
 def render_export_html(
     dataset: ExportDataset, *, generated_at: datetime | None = None
 ) -> str:
-    if dataset.total < 1 or dataset.total != len(dataset.decisions):
+    if dataset.total < 1 or not list_is_complete(dataset):
         raise ValueError("A document requires a complete, nonempty export dataset.")
     data = dataset.indicators
     if (
@@ -319,10 +347,21 @@ def render_export_html(
         filters.append(
             f"<div><dt>{escape(label)}</dt><dd>{escape(rendered)}</dd></div>"
         )
-    count = f"{dataset.total:,}".replace(",", ".")
-    entries = "".join(
-        decision_entry(i, row) for i, row in enumerate(dataset.decisions, 1)
-    )
+    count = grouped(dataset.total)
+    included = grouped(len(dataset.decisions))
+    ceiling = grouped(MAX_EXPORT_DECISIONS)
+    if dataset.decisions:
+        entries = "".join(
+            decision_entry(i, row) for i, row in enumerate(dataset.decisions, 1)
+        )
+    else:
+        entries = (
+            '<p class="note">A lista de decisões foi omitida porque este recorte '
+            f"tem {count} decisões, acima das {ceiling} que cabem em um documento. "
+            "Os indicadores acima descrevem o recorte inteiro. Para obter a lista, "
+            "estreite a pesquisa por tribunal, por período ou por órgão julgador."
+            "</p>"
+        )
     return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>Case Law — Referências do recorte</title><style>
@@ -361,7 +400,7 @@ thead {{ display:table-header-group; }} tr {{ break-inside:avoid; }}
 <h3>Filtros aplicados</h3><dl class="filters">{"".join(filters)}</dl>
 <p><b>Ordenação:</b> {ORDER_LABELS[dataset.order]}<br>
 <b>Total de decisões do recorte:</b> {count}<br>
-<b>Decisões neste documento:</b> {count}<br>
+<b>Decisões neste documento:</b> {included}<br>
 <b>Gerado em:</b> {escape(timestamp)}</p>
 <p class="note">A ordem preserva a pesquisa aplicada. Os trechos de ementa
 reproduzem a seleção textual da busca. A data de referência utiliza a data do
@@ -383,6 +422,7 @@ def render_export_pdf(
         playwright.chromium.launch() as browser,
     ):
         page = browser.new_page(java_script_enabled=False)
+        page.set_default_timeout(240_000)
         page.route("**/*", lambda route: route.abort())
         page.set_content(document, wait_until="load")
         return page.pdf(

@@ -14,6 +14,8 @@ services:
       - ./leitura.sql:/docker-entrypoint-initdb.d/03-leitura.sql:ro
       - ./qualidade.sql:/docker-entrypoint-initdb.d/04-qualidade.sql:ro
       - ./pesquisa.sql:/docker-entrypoint-initdb.d/05-pesquisa.sql:ro
+      - ./medicao.sql:/docker-entrypoint-initdb.d/06-medicao.sql:ro
+    mem_limit: ${POSTGRES_MEMORY:-4g}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-caselaw} -d ${POSTGRES_DB:-caselaw}"]
       interval: 5s
@@ -33,6 +35,10 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
       DATABASE_POOL_SIZE: ${DATABASE_POOL_SIZE:-15}
+      DATABASE_POOL_TIMEOUT: ${DATABASE_POOL_TIMEOUT:-30}
+      USAGE_SEARCH_UNITS: ${USAGE_SEARCH_UNITS:-1}
+      USAGE_EXPORT_UNITS: ${USAGE_EXPORT_UNITS:-20}
+      USAGE_THESIS_UNITS: ${USAGE_THESIS_UNITS:-5}
       EMBEDDING_MODEL_PATH: ${EMBEDDING_MODEL_PATH:-}
       EMBEDDING_THREADS: ${EMBEDDING_THREADS:-2}
     volumes:

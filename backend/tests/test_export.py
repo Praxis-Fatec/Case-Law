@@ -15,7 +15,7 @@ from psycopg.rows import DictRow, dict_row
 from psycopg_pool import ConnectionPool
 from pypdf import PdfReader
 
-from app.export import ExportRefused, collect_export
+from app.export import MAX_EXPORT_DECISIONS, ExportRefused, collect_export
 from tests.conftest import TEST_DATABASE_URL, needs_database
 
 pytestmark = needs_database
@@ -367,7 +367,7 @@ def test_retains_reference_metadata(
 
 
 @pytest.mark.parametrize("size", [1000, 1001])
-def test_large_exports_include_every_reference_without_a_record_limit(
+def test_large_exports_up_to_the_ceiling_include_every_reference(
     collection: psycopg.Connection[DictRow],
     size: int,
 ) -> None:
@@ -400,6 +400,61 @@ def test_large_exports_include_every_reference_without_a_record_limit(
     # Measure the complete current template; do not impose the spike's timing
     # on CI machines with different resources or silently count only collection.
     print(f"{size} decisions: PDF generation {elapsed:.3f}s, {len(pdf.pages)} pages")
+
+
+def test_above_the_ceiling_the_list_is_never_fetched_and_the_indicators_still_count(
+    collection: psycopg.Connection[DictRow],
+) -> None:
+    """
+    The expensive fetch is skipped, and nothing that describes the cut is.
+
+    The indicators are read from the cut in SQL rather than counted off the
+    rows, which is the whole reason they survive the list being left out: a
+    `with_class` tallied from `decisions` would read zero here and the document
+    would state that no decision in a five-thousand-decision cut has a class.
+    """
+    size = MAX_EXPORT_DECISIONS + 1
+    collection.execute(
+        """INSERT INTO core.decisao (
+            fonte_codigo, identificador_fonte, tribunal_sigla, data_referencia,
+            classe_cnj, resultado, ementa, turma_recursal, possui_inteiro_teor,
+            url_fonte, ementa_busca
+        ) SELECT 'export-ceiling', n::text, 'STJ', '2024-01-01', 198, 'provido',
+            'Amostra exportável', FALSE, FALSE, 'https://example.test/' || n,
+            to_tsvector('portugues_sem_acento', 'Amostra exportável')
+        FROM generate_series(1, %s) n""",
+        (size,),
+    )
+
+    result = collect_export(collection, "amostra exportável")
+
+    assert result.total == size
+    assert result.decisions == []
+    assert result.indicators.courts.total == size
+    assert result.indicators.timeline.total == size
+    assert result.indicators.outcomes.total == size
+    assert result.indicators.outcomes.classified == size
+    assert result.indicators.with_class == size
+
+
+def test_at_the_ceiling_the_list_is_still_fetched_whole(
+    collection: psycopg.Connection[DictRow],
+) -> None:
+    """The ceiling is inclusive: the cut that reaches it still gets its list."""
+    collection.execute(
+        """INSERT INTO core.decisao (
+            fonte_codigo, identificador_fonte, tribunal_sigla, data_referencia,
+            ementa, turma_recursal, possui_inteiro_teor, url_fonte, ementa_busca
+        ) SELECT 'export-ceiling', n::text, 'STJ', '2024-01-01',
+            'Amostra exportável', FALSE, FALSE, 'https://example.test/' || n,
+            to_tsvector('portugues_sem_acento', 'Amostra exportável')
+        FROM generate_series(1, %s) n""",
+        (MAX_EXPORT_DECISIONS,),
+    )
+
+    result = collect_export(collection, "amostra exportável")
+
+    assert result.total == len(result.decisions) == MAX_EXPORT_DECISIONS
 
 
 def test_idle_connection_owns_a_read_only_snapshot(

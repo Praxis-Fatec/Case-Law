@@ -58,8 +58,7 @@ function api(answer: () => Response | Promise<Response> = () => pdf()) {
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input));
-      if (url.pathname === '/exports/options')
-        throw new Error('Export must not depend on a limit lookup');
+      if (url.pathname === '/exports/options') return json({ max_decisions: 5000 });
       if (url.pathname === '/exports/pdf') {
         posts.push(init!);
         signals.push(init!.signal as AbortSignal);
@@ -124,6 +123,37 @@ it('shows ready, generating and complete; rapid double click makes one download'
   await screen.findByText('PDF gerado e enviado para download.');
   expect(downloads).toEqual(['case-law-recorte-dano-moral-2026-10-23.pdf']);
   expect(JSON.parse(posts[0].body as string)).toEqual(params);
+});
+
+it('a cut above the ceiling says the list will be left out, and a cut below does not', async () => {
+  api(() => pdf());
+  const { unmount } = render(<ExportAction params={params} total={10907} disabled={false} />);
+  await screen.findByText(/passa de 5\.000 decisões/);
+  expect(screen.getByText(/sem a lista/)).toBeVisible();
+  expect(screen.queryByText(/O PDF inclui todas as decisões/)).toBeNull();
+  unmount();
+
+  api(() => pdf());
+  render(<ExportAction params={params} total={5000} disabled={false} />);
+  await screen.findByText(/O PDF inclui todas as decisões/);
+  expect(screen.queryByText(/sem a lista/)).toBeNull();
+});
+
+it('a ceiling the API refuses to give leaves the export working and unannotated', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      if (url.pathname === '/exports/options') return json({ detail: 'nope' }, 503);
+      if (url.pathname === '/exports/pdf') return pdf();
+      throw new Error(`Unexpected request ${url.pathname}`);
+    }),
+  );
+  render(<ExportAction params={params} total={10907} disabled={false} />);
+  const button = await ready();
+  expect(screen.getByText(/O PDF inclui todas as decisões/)).toBeVisible();
+  fireEvent.click(button);
+  await screen.findByText('PDF gerado e enviado para download.');
 });
 
 it('failure produces no download and retry can complete', async () => {

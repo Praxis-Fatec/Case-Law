@@ -9,7 +9,7 @@ from pypdf import PdfReader
 
 from app.api import exports
 from app.db import get_connection, get_own_connection
-from app.export import ExportDataset, ExportRefused
+from app.export import MAX_EXPORT_DECISIONS, ExportDataset, ExportRefused
 from app.main import app
 from tests.test_export_document import dataset
 
@@ -30,10 +30,10 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
         app.dependency_overrides.clear()
 
 
-def test_options_reports_unlimited_exports(client: TestClient) -> None:
+def test_options_reports_the_ceiling_for_the_decision_list(client: TestClient) -> None:
     response = client.get("/exports/options")
     assert response.status_code == 200
-    assert response.json() == {"max_decisions": None}
+    assert response.json() == {"max_decisions": MAX_EXPORT_DECISIONS}
 
 
 def test_download_is_complete_named_and_contains_all_references(

@@ -57,6 +57,34 @@ def test_legacy_export_limit_does_not_restrict_exports(
     assert "export_max_decisions" not in Settings.model_fields
 
 
+def test_the_billing_weights_have_a_search_as_their_unit() -> None:
+    """
+    One search is one unit, and everything else is priced against it. A search
+    is about 1.1 s of CPU, which is the measurement the scale rests on.
+    """
+    assert configured().usage_search_units == 1.0
+    assert configured().usage_export_units > configured().usage_search_units
+    assert configured().usage_thesis_units > configured().usage_search_units
+
+
+def test_the_billing_weights_are_tunable_per_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    They are settings and not constants on purpose: a weight is a commercial
+    number, and renegotiating one must not mean releasing the application.
+    """
+    monkeypatch.setenv("USAGE_SEARCH_UNITS", "3")
+    monkeypatch.setenv("USAGE_EXPORT_UNITS", "45.5")
+    monkeypatch.setenv("USAGE_THESIS_UNITS", "9")
+
+    tuned = configured()
+
+    assert tuned.usage_search_units == 3.0
+    assert tuned.usage_export_units == 45.5
+    assert tuned.usage_thesis_units == 9.0
+
+
 def test_a_blank_model_name_falls_back_to_the_default() -> None:
     """
     `${GEMINI_MODEL:-}` in a compose file passes an empty string, not nothing.
