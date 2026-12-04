@@ -27,9 +27,17 @@ jobs:
   deploy:
     name: Build the image and release it to the development server
     runs-on: ubuntu-24.04-arm
+    # The same guard the production deploy carries, and for the same reasons: a
+    # `workflow_dispatch` may be started from any ref, and a CI run on a pull
+    # request — a fork's included — completes exactly as a push does.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      github.event.workflow_run.conclusion == 'success'
+      (github.event_name == 'workflow_dispatch' &&
+        github.ref_name == 'dev') ||
+      (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'dev' &&
+        github.event.workflow_run.head_repository.full_name == github.repository)
 
     steps:
       - uses: actions/checkout@v4

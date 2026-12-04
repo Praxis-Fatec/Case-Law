@@ -12,14 +12,21 @@ import os
 import re
 import subprocess
 from pathlib import Path
+from typing import Any
 
+import pytest
 import yaml
 
 from app.config import DEVELOPMENT_SECRET
 
-DEPLOY = Path(__file__).resolve().parents[2] / "deploy"
+REPOSITORY = Path(__file__).resolve().parents[2]
+DEPLOY = REPOSITORY / "deploy"
+WORKFLOWS = REPOSITORY / ".github" / "workflows"
 
 COMPOSES = sorted(DEPLOY.glob("docker-compose.*.yml"))
+
+# Each deploy workflow and the one branch it is allowed to put on a server.
+DEPLOYMENTS = {"deploy-dev.yml": "dev", "deploy-producao.yml": "producao"}
 
 
 def _backend_environment(compose: Path) -> dict[str, str]:
@@ -52,6 +59,86 @@ def test_a_missing_secret_stops_the_release_instead_of_defaulting() -> None:
         assert re.fullmatch(r"\$\{SESSION_SECRET:\?.+\}", written), (
             f"{compose.name} accepts a missing secret: {written}"
         )
+
+
+def _jobs(workflow: str) -> dict[str, Any]:
+    written = yaml.safe_load((WORKFLOWS / workflow).read_text(encoding="utf-8"))
+    return dict(written["jobs"])
+
+
+def test_there_is_a_deploy_workflow_for_each_server() -> None:
+    """Guards the tests below: a name that does not exist asserts nothing."""
+    assert {path.name for path in WORKFLOWS.glob("deploy-*.yml")} == set(DEPLOYMENTS)
+
+
+@pytest.mark.parametrize("workflow", sorted(DEPLOYMENTS))
+def test_no_deploy_job_declares_an_environment(workflow: str) -> None:
+    """
+    An `environment:` on a `workflow_run` job is a deploy that cannot run.
+
+    GitHub checks the environment's deployment-branch rule against
+    `github.ref`, and `github.ref` in a `workflow_run` context is the default
+    branch rather than the branch whose checks passed. The production release
+    carried `environment: producao` against a rule admitting only `producao`,
+    and was refused in three seconds with no step run and nothing in the log to
+    say why. What the rule protected is the branch condition below.
+    """
+    for name, job in _jobs(workflow).items():
+        assert "environment" not in job, f"{workflow}:{name} declares an environment"
+
+
+@pytest.mark.parametrize(("workflow", "branch"), sorted(DEPLOYMENTS.items()))
+def test_every_deploy_job_deploys_only_its_own_branch(
+    workflow: str, branch: str
+) -> None:
+    """
+    Every job states the branch, the conclusion, the event and the repository.
+
+    The condition is repeated on each job rather than inherited through
+    `needs`, and all four parts are needed: the `workflow_run` filter says
+    nothing about a `workflow_dispatch`, which may be started from any ref, and
+    a CI run on a pull request from a fork completes exactly as a push does —
+    so a fork branch named like the deployed one would otherwise be released.
+    """
+    jobs = _jobs(workflow)
+
+    assert jobs, workflow
+
+    for name, job in jobs.items():
+        condition = job.get("if", "")
+        where = f"{workflow}:{name}"
+
+        assert f"github.ref_name == '{branch}'" in condition, where
+        assert f"github.event.workflow_run.head_branch == '{branch}'" in condition, (
+            where
+        )
+        assert "github.event.workflow_run.conclusion == 'success'" in condition, where
+        assert "github.event.workflow_run.event == 'push'" in condition, where
+        assert (
+            "github.event.workflow_run.head_repository.full_name == github.repository"
+            in condition
+        ), where
+
+
+@pytest.mark.parametrize("workflow", sorted(DEPLOYMENTS))
+def test_a_deploy_checks_out_the_commit_whose_checks_passed(workflow: str) -> None:
+    """
+    `github.sha` is the default branch's head in a `workflow_run` context.
+
+    Deploying it would release whatever is on the default branch instead of
+    what was pushed and checked, which is the same confusion that refused the
+    production release — read from the other side.
+    """
+    text = (WORKFLOWS / workflow).read_text(encoding="utf-8")
+
+    assert "REVISION: ${{ github.event.workflow_run.head_sha || github.sha }}" in text
+
+    for name, job in _jobs(workflow).items():
+        for step in job["steps"]:
+            if str(step.get("uses", "")).startswith("actions/checkout"):
+                assert step["with"]["ref"] == "${{ env.REVISION }}", (
+                    f"{workflow}:{name}"
+                )
 
 
 MODEL_LOAD_SECONDS = 90

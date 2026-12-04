@@ -27,9 +27,20 @@ jobs:
   build:
     name: Build the backend image
     runs-on: ubuntu-latest
+    # The branch is checked here and not only in the `workflow_run` filter,
+    # because that filter says nothing about a `workflow_dispatch`, which may
+    # be started from any ref, and nothing about where the triggering run came
+    # from. A CI run on a pull request — a fork's included — completes just
+    # like a push does, so the event and the repository are named too: without
+    # them, a fork branch called `producao` would be deployed to production.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      github.event.workflow_run.conclusion == 'success'
+      (github.event_name == 'workflow_dispatch' &&
+        github.ref_name == 'producao') ||
+      (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'producao' &&
+        github.event.workflow_run.head_repository.full_name == github.repository)
 
     steps:
       - uses: actions/checkout@v4
@@ -73,7 +84,24 @@ jobs:
     name: Release to the production server
     runs-on: ubuntu-latest
     needs: build
-    environment: producao
+    # No `environment:`, and that is the fix for a deploy that was refused in
+    # three seconds with no step run. A job declaring an environment is checked
+    # against that environment's deployment-branch rule using `github.ref`, and
+    # in a `workflow_run` context `github.ref` is the default branch — `main`,
+    # never `producao`. A rule that only admits `producao` therefore refused
+    # every automatic release, while saying nothing a log would show.
+    #
+    # What the rule was protecting is the condition below instead: the same one
+    # the build carries, repeated rather than inherited, because `needs` alone
+    # would let this job run on whatever the build had already accepted.
+    if: >-
+      (github.event_name == 'workflow_dispatch' &&
+        github.ref_name == 'producao') ||
+      (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'producao' &&
+        github.event.workflow_run.head_repository.full_name == github.repository)
 
     steps:
       - uses: actions/checkout@v4
