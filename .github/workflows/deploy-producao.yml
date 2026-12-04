@@ -140,6 +140,7 @@ jobs:
           scp -i ~/.ssh/deploy backend/app/leitura.sql "$VPS_USER@$VPS_HOST:~/$REMOTE_DIR/leitura.sql"
           scp -i ~/.ssh/deploy backend/app/qualidade.sql "$VPS_USER@$VPS_HOST:~/$REMOTE_DIR/qualidade.sql"
           scp -i ~/.ssh/deploy backend/app/pesquisa.sql "$VPS_USER@$VPS_HOST:~/$REMOTE_DIR/pesquisa.sql"
+          scp -i ~/.ssh/deploy backend/app/medicao.sql "$VPS_USER@$VPS_HOST:~/$REMOTE_DIR/medicao.sql"
 
       - name: Authenticate the production server against the registry
         env:
