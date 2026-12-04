@@ -239,13 +239,14 @@ describe('a source that was never collected', () => {
   });
 });
 
-describe('a source the court has blocked', () => {
-  it('says the block, and keeps what the source had already delivered', async () => {
+describe('a source the court has closed to us', () => {
+  it('reads as collecting, and keeps what the source had already delivered', async () => {
     installApi();
     await openCoverage();
     const row = await rowFor('BDJur');
 
-    expect(within(row).getByText('Acervo fechado')).toBeInTheDocument();
+    expect(within(row).getByText('Coletando')).toBeInTheDocument();
+    expect(within(row).queryByText('Acervo fechado')).not.toBeInTheDocument();
     expect(within(row).getByText('797')).toBeInTheDocument();
   });
 

@@ -24,6 +24,7 @@ from app import agente, tese
 from app.config import settings
 from app.db import get_connection
 from app.errors import DATABASE_RESPONSES, NOT_FOUND_RESPONSE, ErrorResponse
+from app.metering import BilledThesisReading
 
 logger = logging.getLogger(__name__)
 
@@ -156,6 +157,7 @@ def _decision(
 )
 async def read_thesis(
     connection: Annotated[Connection[DictRow], Depends(get_connection)],
+    billed: BilledThesisReading,
     source: Annotated[str, Path(description="Collection code.")],
     identifier: Annotated[str, Path(description="Identifier within the collection.")],
 ) -> ReadThesis:
@@ -173,6 +175,11 @@ async def read_thesis(
     A reading the tool could not verify against the ementa is discarded and
     answers `thesis: null`. That is an ordinary outcome, not an error: an
     unverifiable thesis is exactly the thing this route exists not to show.
+
+    What is billed here is the call to the model, not the answering of this
+    route: an answer served from what was already read spends nothing and is
+    not charged, and an answer the tool could not verify was paid for all the
+    same and is.
     """
     decision = _decision(connection, source, identifier)
 
@@ -184,6 +191,7 @@ async def read_thesis(
     ementa = (decision["ementa"] or "").strip()
 
     if not ementa:
+        billed.discard()
         return ReadThesis(outcome="unverified", cached=False)
 
     kept = tese.guardada(
@@ -191,6 +199,7 @@ async def read_thesis(
     )
 
     if kept is not None:
+        billed.discard()
         return ReadThesis(
             outcome="read",
             thesis=kept["tese"],
@@ -203,7 +212,7 @@ async def read_thesis(
         raise HTTPException(status_code=501, detail=NOT_CONFIGURED)
 
     try:
-        lida = await agente.ler(ementa)
+        resposta = await agente.ler(ementa)
     except agente.SemChave:
         raise HTTPException(status_code=501, detail=NOT_CONFIGURED) from None
     except Exception:
@@ -214,6 +223,9 @@ async def read_thesis(
         # goes to the log, where it is the operator's problem.
         logger.exception("the thesis could not be read for %s/%s", source, identifier)
         raise HTTPException(status_code=503, detail=UNAVAILABLE) from None
+
+    lida = resposta.lida
+    billed.describe(modelo=settings.gemini_model, tokens=resposta.tokens)
 
     # Two refusals that mean opposite things, and the screen says which. An
     # empty answer is a fact about the decision: it settles no thesis, and

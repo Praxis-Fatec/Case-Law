@@ -118,6 +118,30 @@ def signed_in(
     return _resolve(request, connection)
 
 
+def whoever_is_asking(request: Request) -> str | None:
+    """
+    The account id in this request's token, without asking the database.
+
+    `signed_in` is what everything deciding whether a caller *may* do something
+    asks, and it refuses the request when there is no account. This answers
+    instead of refusing, and it reads the token rather than the row.
+
+    Both differences are for one caller: recording what was consumed. The gate
+    has already resolved the account against the table on this very request, so
+    by the time a route runs this id is one the database answered for — reading
+    the row again would add a query to the thing being measured. And metering
+    may never be the reason a request fails, so there is nothing here to raise:
+    no token means nothing to record, not a refusal.
+    """
+    token = _bearer(request)
+    claims = read(token) if token is not None else None
+
+    if claims is None:
+        return None
+
+    return str(claims.get("sub") or "") or None
+
+
 def manager(
     person: Annotated[dict[str, Any], Depends(signed_in)],
 ) -> dict[str, Any]:

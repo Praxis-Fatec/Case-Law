@@ -1,6 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { CircleNotch, DownloadSimple } from '@phosphor-icons/react';
-import { downloadPdf, exportPdf, ExportRequestError, type ExportParams } from '../api/exports';
+import {
+  downloadPdf,
+  exportOptions,
+  exportPdf,
+  ExportRequestError,
+  type ExportParams,
+} from '../api/exports';
 
 type ExportState =
   { status: 'ready' | 'generating' | 'complete' } | { status: 'failed'; message: string };
@@ -16,11 +22,19 @@ export default function ExportAction({
 }) {
   const hintId = useId();
   const [state, setState] = useState<ExportState>({ status: 'ready' });
+  const [ceiling, setCeiling] = useState<number | null>(null);
   const inFlight = useRef<AbortController | null>(null);
   useEffect(() => {
     return () => {
       inFlight.current?.abort();
     };
+  }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    void exportOptions(controller.signal)
+      .then((options) => setCeiling(options.max_decisions))
+      .catch(() => undefined);
+    return () => controller.abort();
   }, []);
 
   const generate = async () => {
@@ -48,10 +62,13 @@ export default function ExportAction({
   };
   const blocked = disabled || total === null || total === 0;
   const count = total?.toLocaleString('pt-BR');
+  const omitted = ceiling !== null && total !== null && total > ceiling;
   const hint =
     total === 0
       ? 'Não há decisões neste recorte para exportar.'
-      : 'O PDF inclui todas as decisões do recorte, na ordem da pesquisa.';
+      : omitted
+        ? `Este recorte passa de ${ceiling.toLocaleString('pt-BR')} decisões, então o PDF traz a capa, os indicadores e a metodologia sem a lista. Estreite a pesquisa para incluí-la.`
+        : 'O PDF inclui todas as decisões do recorte, na ordem da pesquisa.';
   return (
     <div className="export-action" aria-label="Exportação do recorte">
       <button

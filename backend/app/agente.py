@@ -14,7 +14,7 @@ without a key, without a network, and without the framework.
 
 import json
 import logging
-from typing import Any
+from typing import Any, NamedTuple
 
 from app.config import settings
 from app.tese import INSTRUCAO, Lida
@@ -27,6 +27,21 @@ AGENTE = "leitor_de_tese"
 
 class SemChave(RuntimeError):
     """No API key configured, so no reading can be made."""
+
+
+class Resposta(NamedTuple):
+    """
+    What one call produced, and what the call cost.
+
+    The two travel together because the cost is only knowable here. Google
+    bills this API by tokens, the ADK reports them on the events, and the
+    events do not leave this module — a caller that wanted to record what it
+    spent would otherwise have to ask Google again, after the fact, for a
+    number it was already told.
+    """
+
+    lida: Lida | None
+    tokens: dict[str, int]
 
 
 def montar() -> Any:
@@ -77,14 +92,39 @@ def _resposta(eventos: list[Any]) -> str | None:
     return None
 
 
-async def ler(ementa: str) -> Lida | None:
+def _tokens(eventos: list[Any]) -> dict[str, int]:
+    """
+    The tokens the model reported for this call, summed over its events.
+
+    This is the one cost on this API that is money rather than machine time,
+    and tokens are the unit the bill arrives in. A model that reports none
+    leaves zeros here, which still records that a call was made and paid for:
+    an absent count must not read as a free call.
+    """
+    counted = {"prompt": 0, "resposta": 0, "total": 0}
+
+    for evento in eventos:
+        reported = getattr(evento, "usage_metadata", None)
+
+        if reported is None:
+            continue
+
+        counted["prompt"] += getattr(reported, "prompt_token_count", None) or 0
+        counted["resposta"] += getattr(reported, "candidates_token_count", None) or 0
+        counted["total"] += getattr(reported, "total_token_count", None) or 0
+
+    return counted
+
+
+async def ler(ementa: str) -> Resposta:
     """
     Ask the model for the thesis of this ementa.
 
-    Returns None when the model answers with nothing usable — an empty answer,
-    something that is not the shape we asked for, or a refusal. None is an
-    ordinary outcome here, not a failure: the caller shows nothing, and the
-    reader is told the tool could not identify a thesis.
+    The reading is None when the model answers with nothing usable — an empty
+    answer, something that is not the shape we asked for, or a refusal. None is
+    an ordinary outcome here, not a failure: the caller shows nothing, and the
+    reader is told the tool could not identify a thesis. The tokens come back
+    either way, because an unusable answer was still charged for.
 
     A reading that comes back still has to pass `tese.confere` before anyone
     sees it. This function does not check; it only asks.
@@ -115,16 +155,17 @@ async def ler(ementa: str) -> Lida | None:
     finally:
         await executor.close()
 
+    tokens = _tokens(eventos)
     texto = _resposta(eventos)
 
     if not texto:
-        return None
+        return Resposta(lida=None, tokens=tokens)
 
     try:
-        return Lida.model_validate(json.loads(texto))
+        return Resposta(lida=Lida.model_validate(json.loads(texto)), tokens=tokens)
     except (json.JSONDecodeError, ValueError):
         # The schema was declared, so this means the model ignored it. Worth a
         # line in the log and nothing more: the reader gets the same "could not
         # identify" as for an empty answer.
         logger.warning("the agent answered outside the schema it was given")
-        return None
+        return Resposta(lida=None, tokens=tokens)

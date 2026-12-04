@@ -146,3 +146,22 @@ def test_saved_searches_come_after_the_accounts_they_belong_to() -> None:
     ):
         text = (REPOSITORY / relative).read_text(encoding="utf-8")
         assert "02-identidade.sql" in text and "05-pesquisa.sql" in text, relative
+
+
+def test_the_consumption_events_come_after_the_accounts_they_belong_to() -> None:
+    """
+    An event names the account that produced it, so the accounts have to exist
+    first — for `migrar`, which applies the files in the order of their names,
+    and for the init scripts, which PostgreSQL runs in the order of theirs.
+    """
+    names = [schema.name for schema in owner.SCHEMAS]
+
+    assert names.index("identidade.sql") < names.index("medicao.sql")
+
+    for relative in (
+        Path("docker-compose.yml"),
+        Path("deploy/docker-compose.dev.yml"),
+        Path("deploy/docker-compose.prod.yml"),
+    ):
+        text = (REPOSITORY / relative).read_text(encoding="utf-8")
+        assert "02-identidade.sql" in text and "06-medicao.sql" in text, relative

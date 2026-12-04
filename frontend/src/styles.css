@@ -2302,14 +2302,6 @@ input:focus-visible {
   color: #b76e2a;
 }
 
-.source-status__reading--bloqueada {
-  color: #6b3a1c;
-}
-
-.source-status__reading--bloqueada svg {
-  color: #8c5a3c;
-}
-
 .source-status__reading--nunca,
 .source-status__reading--desconhecida {
   color: var(--search-muted);

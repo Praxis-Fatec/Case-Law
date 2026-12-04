@@ -1,5 +1,6 @@
 import { apiBaseUrl, assertApiConfiguration } from './client';
 import { readDetail, type SearchParams } from './search';
+import { apiHeaders } from './token';
 
 export type ExportParams = Omit<SearchParams, 'page' | 'page_size'>;
 
@@ -8,6 +9,18 @@ export class ExportRequestError extends Error {}
 export function exportParams(params: SearchParams): ExportParams {
   const { page: _page, page_size: _size, ...cut } = params;
   return cut;
+}
+
+export type ExportOptions = { max_decisions: number };
+
+export async function exportOptions(signal: AbortSignal): Promise<ExportOptions> {
+  assertApiConfiguration();
+  const response = await fetch(`${apiBaseUrl}/exports/options`, {
+    signal,
+    headers: apiHeaders(),
+  });
+  if (!response.ok) throw new ExportRequestError('Não foi possível ler o limite da exportação.');
+  return (await response.json()) as ExportOptions;
 }
 
 export async function exportPdf(params: ExportParams, signal: AbortSignal) {

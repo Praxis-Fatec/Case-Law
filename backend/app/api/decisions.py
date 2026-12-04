@@ -21,6 +21,7 @@ from app.errors import (
     NOT_FOUND_RESPONSE,
     two_examples,
 )
+from app.metering import BilledSearch
 
 router = APIRouter(tags=["search"])
 
@@ -1302,6 +1303,7 @@ SEARCH_RESPONSES: dict[int | str, dict[str, Any]] = {
 )
 def search_decisions(
     connection: Annotated[Connection[DictRow], Depends(get_connection)],
+    _billed: BilledSearch,
     q: Annotated[
         str,
         Query(

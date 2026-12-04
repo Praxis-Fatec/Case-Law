@@ -38,7 +38,6 @@ def collect_export_indicators(
     connection: Connection[DictRow],
     query: str,
     parameters: dict[str, Any],
-    decisions: list[DictRow],
     *,
     filters_sql: str,
 ) -> ExportIndicators:
@@ -88,6 +87,12 @@ def collect_export_indicators(
                 AND attname = 'conhecimento' AND NOT attisdropped
         ) AS available"""
     ).fetchone()
+    classified = connection.execute(
+        f"""SELECT COUNT(classe_cnj) AS with_class
+        FROM core.decisao WHERE {MATCH}{filters_sql}""",
+        parameters,
+    ).fetchone()
+    assert classified is not None
     with_knowledge = None
     if knowledge_column is not None and knowledge_column["available"]:
         knowledge = connection.execute(
@@ -102,6 +107,6 @@ def collect_export_indicators(
         timeline=timeline,
         outcomes=outcomes,
         coverage=coverage,
-        with_class=sum(row["classe_cnj"] is not None for row in decisions),
+        with_class=int(classified["with_class"]),
         with_knowledge=with_knowledge,
     )

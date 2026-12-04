@@ -11,6 +11,7 @@ pool: ConnectionPool[Connection[DictRow]] = ConnectionPool(
     conninfo=settings.database_url,
     min_size=1,
     max_size=settings.database_pool_size,
+    timeout=settings.database_pool_timeout,
     kwargs={"row_factory": dict_row},
     open=False,
 )
