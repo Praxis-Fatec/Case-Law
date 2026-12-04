@@ -14,9 +14,7 @@ export const CONTENT_LABELS: Record<string, string> = {
 
 // Four readings of one source, and they are not interchangeable. "Nunca
 // coletada" is a connector nobody turned on; "todas as coletas falharam" is one
-// to go and look at. A source the court has closed to us still reads as
-// "coletando" here: the reader is told what the collection holds, and whether
-// we can still reach the source is our problem rather than theirs.
+// to go and look at. Only the first keeps what it has.
 export type SourceReading = 'coletando' | 'falhando' | 'nunca' | 'desconhecida';
 
 export function readingOf(source: SourceStatus): SourceReading {

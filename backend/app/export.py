@@ -105,8 +105,6 @@ def collect_export(
 
         # Expensive rank and excerpt generation run only after accepting the
         # count. The excerpt is the same ts_headline used by the search cards.
-        # Past the ceiling the list is left out of the document rather than
-        # built: the reader still gets the indicators, and nothing times out.
         rows: list[DictRow] = []
         if total <= MAX_EXPORT_DECISIONS:
             rows = connection.execute(

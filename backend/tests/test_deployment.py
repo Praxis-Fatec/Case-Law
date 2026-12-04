@@ -25,7 +25,6 @@ WORKFLOWS = REPOSITORY / ".github" / "workflows"
 
 COMPOSES = sorted(DEPLOY.glob("docker-compose.*.yml"))
 
-# Each deploy workflow and the one branch it is allowed to put on a server.
 DEPLOYMENTS = {"deploy-dev.yml": "dev", "deploy-producao.yml": "producao"}
 
 
