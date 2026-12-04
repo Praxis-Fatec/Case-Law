@@ -70,6 +70,23 @@ def test_there_is_a_deploy_workflow_for_each_server() -> None:
     assert {path.name for path in WORKFLOWS.glob("deploy-*.yml")} == set(DEPLOYMENTS)
 
 
+def test_the_release_applies_the_schemas_to_a_database_that_already_exists() -> None:
+    """
+    The compose files mount every schema into `docker-entrypoint-initdb.d`, and
+    PostgreSQL runs that directory only when the data directory is empty. Both
+    servers hold a database with data in it, so a schema added later arrives on
+    disk and is never applied: the code that needs its table deploys, the table
+    is missing, and the only sign is whatever the feature does when it fails.
+
+    `app.owner migrar` applies them all and is idempotent by construction, so
+    running it on every release is how a schema added after a server was built
+    reaches that server.
+    """
+    written = (DEPLOY / "release.sh").read_text(encoding="utf-8")
+
+    assert "python -m app.owner migrar" in written
+
+
 def test_the_production_release_is_recorded_against_its_environment() -> None:
     """
     The release keeps `environment: producao`, which is what gives the server a

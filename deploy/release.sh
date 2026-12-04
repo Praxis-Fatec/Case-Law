@@ -41,6 +41,7 @@ for _ in $(seq 1 "$HEALTH_ATTEMPTS"); do
     if curl -fsS "http://${BACKEND_BIND}:8000/health" | grep -q '"status":"ok"' \
         && curl -fsS -o /dev/null "http://${FRONTEND_BIND}:8001/"; then
         echo "health ok"
+        docker compose exec -T backend python -m app.owner migrar
         if [ "${PRUNE_IMAGES:-true}" = "true" ]; then
             docker image prune -f > /dev/null
         fi
