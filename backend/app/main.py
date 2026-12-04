@@ -22,6 +22,7 @@ from app.api import (
     searches,
     session,
     thesis,
+    usage,
     users,
 )
 from app.config import settings
@@ -67,6 +68,14 @@ TAGS = [
         "description": (
             "Signing in, and a manager running their company's access. "
             "Everything else on this API requires an account."
+        ),
+    },
+    {
+        "name": "usage",
+        "description": (
+            "What the firm consumed, for a contract billed by consumption. "
+            "Searches, exports and thesis readings, weighted and totalled by "
+            "period. A manager's view."
         ),
     },
     {
@@ -136,6 +145,7 @@ app.include_router(reports.router)
 app.include_router(searches.router)
 app.include_router(session.router)
 app.include_router(users.router)
+app.include_router(usage.router)
 app.include_router(thesis.router)
 app.include_router(related.router)
 app.include_router(opposing.router)

@@ -26,6 +26,7 @@ from app.api.decisions import DEFAULT_ORDER, SEARCH_RESPONSES, Order
 from app.db import get_own_connection
 from app.export import MAX_EXPORT_DECISIONS, ExportRefused, collect_export
 from app.export_document import render_export_pdf
+from app.metering import BilledExport
 
 router = APIRouter(prefix="/exports", tags=["search"])
 logger = logging.getLogger(__name__)
@@ -85,12 +86,19 @@ async def export_pdf(
     params: ExportRequest,
     request: Request,
     connection: Annotated[Connection[DictRow], Depends(get_own_connection)],
+    billed: BilledExport,
 ) -> Response:
+    """
+    This route answers its own refusals instead of raising them, so each of
+    them says it is not billable. A raised refusal would need nothing: its
+    response is built outside this request and never runs its background work.
+    """
     try:
         data = await run_in_threadpool(
             collect_export, connection, **params.model_dump()
         )
     except ExportRefused as error:
+        billed.discard()
         return JSONResponse(
             status_code=409,
             content={
@@ -100,6 +108,7 @@ async def export_pdf(
             },
         )
     if await request.is_disconnected():
+        billed.discard()
         return Response(status_code=499)
     generated_at = datetime.now(ZoneInfo("America/Sao_Paulo"))
     try:
@@ -108,6 +117,7 @@ async def export_pdf(
         )
     except Exception:
         logger.exception("PDF export rendering failed")
+        billed.discard()
         return JSONResponse(
             status_code=503,
             content={
@@ -115,7 +125,9 @@ async def export_pdf(
             },
         )
     if await request.is_disconnected():
+        billed.discard()
         return Response(status_code=499)
+    billed.describe(decisoes=data.total, incluidas=len(data.decisions))
     # No streaming: a failure never commits a PDF header or partial document.
     return Response(
         content=pdf,

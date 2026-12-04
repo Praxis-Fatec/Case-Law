@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
@@ -45,6 +45,34 @@ class Settings(BaseSettings):
     embedding_model_path: str = ""
     embedding_threads: int = 2
     cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
+    usage_search_units: float = Field(
+        default=1.0,
+        description=(
+            "What one search costs, in billed units. This is the unit itself: "
+            "a search is about 1.1 s of CPU since the search by meaning "
+            "landed, computing an embedding and scanning 1.36M vectors. Every "
+            "other weight is expressed against it."
+        ),
+    )
+    usage_export_units: float = Field(
+        default=20.0,
+        description=(
+            "What one scope export costs, in billed units. Measured between "
+            "3 s and 120 s depending on the cut, so a single number is a "
+            "deliberate average of a wide range rather than a measurement: 20 "
+            "is roughly a mid-sized cut against the 1.1 s of a search."
+        ),
+    )
+    usage_thesis_units: float = Field(
+        default=5.0,
+        description=(
+            "What one thesis reading costs, in billed units. The only "
+            "operation here that is money paid to Google rather than machine "
+            "time, so this number is a commercial decision and not a "
+            "measurement; the tokens Google counted are recorded with the "
+            "event, and are what it should be argued from."
+        ),
+    )
 
     @field_validator("gemini_model", mode="before")
     @classmethod

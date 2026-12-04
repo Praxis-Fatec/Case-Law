@@ -55,13 +55,20 @@ def with_a_key(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "gemini_model", "modelo-de-teste")
 
 
-def answering(monkeypatch: pytest.MonkeyPatch, lida: Lida | None) -> list[str]:
+def answering(
+    monkeypatch: pytest.MonkeyPatch,
+    lida: Lida | None,
+    tokens: dict[str, int] | None = None,
+) -> list[str]:
     """Stub the agent and record every ementa it was asked about."""
     asked: list[str] = []
+    reported = (
+        tokens if tokens is not None else {"prompt": 0, "resposta": 0, "total": 0}
+    )
 
-    async def ler(ementa: str) -> Lida | None:
+    async def ler(ementa: str) -> agente.Resposta:
         asked.append(ementa)
-        return lida
+        return agente.Resposta(lida=lida, tokens=reported)
 
     monkeypatch.setattr(agente, "ler", ler)
     return asked
@@ -221,7 +228,7 @@ def test_without_a_key_the_route_says_so_instead_of_failing(
 def test_a_model_that_cannot_be_reached_answers_503(
     collection: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    async def ler(ementa: str) -> Lida | None:
+    async def ler(ementa: str) -> agente.Resposta:
         raise TimeoutError("the model did not answer")
 
     monkeypatch.setattr(agente, "ler", ler)
