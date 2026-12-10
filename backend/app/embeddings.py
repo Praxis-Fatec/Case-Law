@@ -7,7 +7,7 @@ the search answers by word alone, which is what it did before this existed.
 The same is true when the model is set but cannot be loaded.
 
 Which model, and why it is this one in bfloat16 on the CPU, is in
-documentation/architecture/query-embedding.md.
+documentation/features/query-embedding.md.
 """
 
 from __future__ import annotations

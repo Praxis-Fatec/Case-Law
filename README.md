@@ -6,6 +6,7 @@
   <a href="#challenge">Challenge</a> •
   <a href="#solution">Solution</a> •
   <a href="#architecture">Architecture</a> •
+  <a href="#features">Feature records</a> •
   <a href="#operation">Operation</a> •
   <a href="#backlog">Product Backlog</a> •
   <a href="#sprints">Sprint Schedule</a> •
@@ -78,9 +79,55 @@ containers are arranged on the server.
 
 | Document | What it answers |
 |---|---|
-| [Arquitetura e stack](documentation/arquitetura-e-stack.md) | The three code artefacts and the database, the technology behind each, the folder map of the repository, and how the containers, the ports and nginx are arranged on the VPS and on the Raspberry |
-| [Data warehouse model](documentation/architecture/case_law.dbml) | The star schema as a `dbdiagram.io` file: the fact table, its dimensions and the keys between them |
-| [Statistical differences between panels](documentation/architecture/panel-divergences.md) | The rule the Panorama applies before it flags a difference between panels of the same court |
+| [Arquitetura e stack](documentation/architecture/arquitetura-e-stack.md) | The three code artefacts and the database, the technology behind each, the folder map of the repository, and how the containers, the ports and nginx are arranged on the VPS and on the Raspberry |
+
+---
+
+## Feature records <a id="features"></a>
+
+One record per feature, in [documentation/features/](documentation/features/):
+what was measured or decided before it was built, and why it ended up the way it
+did.
+
+**The collection and its model**
+
+| Record | What it answers |
+|---|---|
+| [ETL](documentation/features/etl.md) | The layers, the three sources, which columns are derived rather than collected, the audits that guard them, and how publication swaps a dataset without a half-loaded state |
+| [Data warehouse model](documentation/features/case_law.dbml) | The star schema as a `dbdiagram.io` file: the fact table, its dimensions and the keys between them |
+| [Data dictionary](documentation/features/data-dictionary.md) | Every table and column in `core`, with types, value domains and how full each column actually is |
+| [Incremental rebuild](documentation/features/incremental-rebuild.md) | Why the transformation stopped rebuilding the whole collection on every run |
+
+**Where the decisions come from**
+
+| Record | What it answers |
+|---|---|
+| [The STF as a source](documentation/features/stf-source.md) | Why the court's own search backend is read, what was checked before doing it, and how the load stops on refusal |
+| [The BNP as a source](documentation/features/pangea-source.md) | What the Pangea portal publishes about precedents, and in what state |
+| [Doctrine sources](documentation/features/doctrine-sources.md) | Which journals enter the sprint, their licences and their volume |
+
+**Search**
+
+| Record | What it answers |
+|---|---|
+| [Choosing an embedding model](documentation/features/search-models.md) | The models compared and why the chosen one won |
+| [Vectors for the collection](documentation/features/corpus-vectors.md) | How the collection is embedded, and what identifies a vector as current |
+| [Embedding the reader's query](documentation/features/query-embedding.md) | Where the query becomes a vector, and at what cost per search |
+| [The vector index](documentation/features/vector-index.md) | What the index costs to build and to publish |
+| [Searching by subject](documentation/features/search-subjects.md) | How a subject search is resolved |
+| [The evaluation set](documentation/features/search-evaluation.md) | The pairs the search is scored against, and how the score is read |
+| [Why a common word took 95 seconds](documentation/features/broad-search-performance.md) | Where the time of a broad search went, and what was done about it |
+
+**Precedents, doctrine and indicators**
+
+| Record | What it answers |
+|---|---|
+| [Related decisions](documentation/features/related-decisions.md) | How decisions on the same subject are suggested |
+| [The STJ's similar acórdãos](documentation/features/similar-acordaos.md) | What the court itself publishes as similar, and how far it goes |
+| [Decisions to the contrary](documentation/features/opposing-decisions.md) | Why opposing outcomes alone do not establish opposing legal understandings |
+| [Differences between panels](documentation/features/panel-divergences.md) | The rule the Panorama applies before it flags a difference between panels of the same court |
+| [Matching a thesis to doctrine](documentation/features/doctrine-matching.md) | How a decision's thesis is tied to the doctrine that discusses it |
+| [Legislative references](documentation/features/legislative-references.md) | How an article cited in a decision is recognised and normalised |
 
 ---
 

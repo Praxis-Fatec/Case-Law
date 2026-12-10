@@ -362,7 +362,7 @@ AUDIT (
 );
 /* O limite da história: acima de 1% de referências não reconhecidas, a carga
    reprova. Medido em 0,6074% sobre 1.591.067 linhas em 14/11/2026, com as
-   contas em documentation/architecture/legislative-references.md.
+   contas em documentation/features/legislative-references.md.
 
    1% dá 65% de folga sobre hoje — nenhuma semana de coleta nova derruba a regra
    por volume — e é apertado o bastante para não esconder mudança de formato no

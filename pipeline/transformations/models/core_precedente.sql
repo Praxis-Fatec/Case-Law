@@ -48,7 +48,7 @@ MODEL (
   `situacao` deixa de ser nula onde o oficial entra, e é esta a razão da US. Dos
   precedentes que a tela já mostrava, 16 estão cancelados — 12 súmulas e 4
   temas — e apareciam como vigentes porque a reconstrução não carrega situação.
-  O levantamento está em `documentation/architecture/pangea-source.md`.
+  O levantamento está em `documentation/features/pangea-source.md`.
 
   Súmula vinculante entra com tipo próprio. Os 62 números do BNP já existem como
   súmula do STF, e a Súmula Vinculante 1 não é a Súmula 1: fundir as duas na

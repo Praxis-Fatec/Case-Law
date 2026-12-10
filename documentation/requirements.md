@@ -485,7 +485,7 @@ them and against the rule approved for the comparison.
 
 The initial sample, significance and effect thresholds, sparse-sample behaviour
 and numerical validation examples are recorded in
-[the RF22 statistical rule (SCRUM-281)](architecture/panel-divergences.md).
+[the RF22 statistical rule (SCRUM-281)](features/panel-divergences.md).
 
 **Deliverables.** No directly matching implementation was identified in the reviewed `dev` history.
 

@@ -5,7 +5,7 @@ feito, onde fica cada coisa no repositório e como as peças estão organizadas 
 servidor.
 
 O processo de trabalho em volta disso — branch, PR, merge, deploy — está em
-[Processo do time](processo-do-time.md).
+[Processo do time](../processo-do-time.md).
 
 ---
 
@@ -187,5 +187,5 @@ O acervo é construído em camadas: **raw** recebe o que veio do tribunal sem
 alteração, **treated** limpa e normaliza, e **core** é o que a API lê.
 
 O desenho das tabelas de `core` — a tabela fato, suas dimensões e as chaves entre
-elas — está em [`case_law.dbml`](architecture/case_law.dbml), que abre no
+elas — está em [`case_law.dbml`](../features/case_law.dbml), que abre no
 `dbdiagram.io`.

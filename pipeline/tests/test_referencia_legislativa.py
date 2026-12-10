@@ -6,7 +6,7 @@ builds, so this is parsing and not extraction — and that is exactly why it has
 to be pinned down: a layout read slightly wrong still produces a number that
 looks like an article, and nothing anywhere fails. Each case in the fixture is
 a shape the collection actually contains, counted in
-documentation/architecture/legislative-references.md.
+documentation/features/legislative-references.md.
 """
 
 from __future__ import annotations
