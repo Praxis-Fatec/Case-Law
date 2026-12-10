@@ -95,6 +95,8 @@ Portuguese, the language of the people who read them.
 | [Manual do gerente](documentation/manual-do-gerente.md) | How a firm's manager registers someone, sees who has access and revokes it — written for the manager, not for a developer |
 | [Capacidade e dimensionamento](documentation/capacidade-e-dimensionamento.md) | How much memory the server needs for each number of users, measured on production: sustainable users, requests per second, average and worst response times |
 | [Testes e integração contínua](documentation/testes-e-integracao-continua.md) | How a developer writes and runs the tests, and where CI runs them again on a clean machine — what each pass catches and what gates a merge |
+| [Processo do time](documentation/processo-do-time.md) | The whole path of a change for someone who just joined: where the work comes from, what gates the merge, how the deploy happens on its own and who validates it afterwards |
+| [Guia de contribuição](documentation/guia-de-contribuicao.md) | How a branch, a commit and a pull request are named so each change points back to the requirement it serves |
 
 ---
 
@@ -244,16 +246,17 @@ that changed how the sprint ran:
 | `dev` | what is integrated and published to the development environment |
 | `producao` | what is published to production |
 
-A task branch is opened from `dev`, named after its card, and closed by a Pull
-Request back into `dev`. It is never pushed to directly from another task.
+A task branch is opened from `dev`, named after its card and the requirement it
+serves, and closed by a Pull Request back into `dev`. It is never pushed to
+directly from another task.
 
 ```
-<type>/SCRUM-<number>-<what-it-does>
+<type>/SCRUM-<number>-<requirement>-<what-it-does>
 
-feat/SCRUM-91-stj-as-second-source
-test/SCRUM-60-chart-agrees-with-search
-bugfix/SCRUM-94-tjdft-link-opens-the-home
-docs/SCRUM-43-sprint-video-and-readme-sections
+feat/SCRUM-244-RF18-concentration-endpoint
+test/SCRUM-60-RF04-chart-agrees-with-search
+fix/SCRUM-94-RF02-tjdft-link-opens-the-home
+docs/SCRUM-206-NOREQ-sprint-3-retrospective
 ```
 
 **Why this and not trunk-based:** the published environments are deployed by the
@@ -261,21 +264,28 @@ branch they sit on. `dev` deploys to the development server on merge, `producao`
 deploys to production on merge. Keeping them as branches makes the deploy a
 reviewable event rather than a command someone runs.
 
-**Commit messages** follow the same types, in the imperative:
+**Commit messages** follow the same types, in the imperative, and carry the card
+and the requirement:
 
 ```
-<type>: <what the commit does>
+<type>(SCRUM-<number>): <what the commit does> [<requirement>]
 
-feat: integrate filtered court volume chart
-fix: ask the court list once per visit
-test: hold the chart and the results to the same number
+feat(SCRUM-60): integrate filtered court volume chart [RF04]
+fix(SCRUM-94): ask the court list once per visit [RF02]
+test(SCRUM-60): hold the chart and the results to the same number [RF04]
 ```
 
-A commit says what it does to the product, not what was touched: *fix: ask the
-court list once per visit*, not *fix: change HomePage.tsx*.
+A commit says what it does to the product, not what was touched: *ask the court
+list once per visit*, not *change HomePage.tsx*. The full naming standard, and
+why the requirement ID turns into a link, is in
+[Guia de contribuição](documentation/guia-de-contribuicao.md).
 
-The protected branches are guarded by a workflow: a PR into `dev` or `producao`
-only merges with the CI green.
+A workflow guards the two protected branches: a pull request into `main` or
+`producao` is only accepted from `dev`, the one exception being a `docs/` branch
+opening into `main`. On every pull request the CI runs, and a green CI is the
+condition of the merge — the author of the pull request merges it, with no
+approval from another developer. The whole flow is in
+[Processo do time](documentation/processo-do-time.md).
 
 ---
 
