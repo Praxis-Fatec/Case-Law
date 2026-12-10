@@ -25,10 +25,11 @@ resultado em segundos e corrige na hora.
 cenários cobertos, os caminhos dos arquivos de teste, os comandos exatos que
 executou e o resultado real — inclusive falhas e casos pulados.
 
-**5. Outro desenvolvedor revisa.** O revisor confere se os testes correspondem
-aos critérios combinados, se a unidade está isolada e se a evidência é
-confiável. Falha de teste introduzida pelo pull request é responsabilidade de
-quem o abriu.
+**5. Confere a evidência e dá o merge.** Com o CI verde, quem abriu o pull
+request confere se os testes correspondem aos critérios combinados, se a unidade
+está isolada e se a evidência bate com o código enviado — e faz o merge. Não há
+aprovação de outro desenvolvedor. Falha de teste introduzida pelo pull request é
+responsabilidade de quem o abriu.
 
 ---
 
@@ -43,9 +44,9 @@ flowchart LR
     D --> E["CI roda tudo<br/>de novo"]
     E --> F{Passou?}
     F -->|Não| A
-    F -->|Sim| G["Pull request<br/>liberado para revisão"]
-    G --> H["Outro desenvolvedor<br/>revisa"]
-    H --> I["Merge na dev"]
+    F -->|Sim| G["Pull request<br/>verde"]
+    G --> H["Quem abriu confere<br/>a evidência"]
+    H --> I["Quem abriu<br/>dá o merge"]
     I --> J["Deploy automático"]
 ```
 
@@ -87,7 +88,7 @@ pega:
 | Merge em `dev`, `producao` ou `main` | Sim |
 
 Enquanto o CI não termina, o pull request fica marcado como pendente. Se ele
-falhar, o pull request fica marcado em vermelho e não deve ser aprovado.
+falhar, o pull request fica marcado em vermelho e não deve receber merge.
 
 ---
 
@@ -102,7 +103,7 @@ São três frentes que rodam **em paralelo**, e as nove etapas precisam passar.
 | Lint | Problemas de código que o analisador reconhece |
 | Formatação | Se o código está no formato padrão do projeto |
 | Verificação de tipos | Se os tipos declarados batem com o uso real |
-| Testes | 1.106 testes |
+| Testes | 1.160 testes |
 
 Sobe um banco PostgreSQL novo para os testes, além de instalar o renderizador
 de PDF usado na exportação.
@@ -122,17 +123,22 @@ Também sobe um banco próprio, separado do banco do backend.
 | Lint | Problemas de código |
 | Formatação | Formato padrão |
 | Verificação de tipos | Tipos do TypeScript |
-| Testes | 621 testes |
+| Testes | 622 testes |
 
-**Total: 1.876 testes.**
+**Total: 1.931 testes.**
 
 ---
 
 ## Depois que o CI passa
 
-O CI verde **não libera o merge sozinho**. Antes é preciso que outro
-desenvolvedor revise e aprove o pull request. Teste passando prova que o código
-funciona; não prova que ele faz a coisa certa.
+O CI verde **é a condição do merge**. Com as três frentes verdes, quem abriu o
+pull request confere a evidência e faz o merge — não há aprovação de outro
+desenvolvedor.
+
+Teste passando prova que o código funciona; não prova que ele faz a coisa certa.
+Isso é a validação funcional: depois do deploy em `dev`, quem implementou
+verifica a funcionalidade contra os critérios de aceitação, e no fim da sprint o
+time inteiro valida o que foi entregue antes de subir para `producao`.
 
 Quando o código entra em `dev` ou `producao`, o deploy **espera o CI terminar**
 antes de rodar. Código que não passou nos testes não chega ao ar.

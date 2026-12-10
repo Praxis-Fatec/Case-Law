@@ -23,8 +23,10 @@ Uma User Story está **pronta para entrar na Sprint** quando:
 Padrão de qualidade único do time. Uma sub-task está **pronta** quando:
 
 **Código**
-- Implementado e revisado por outro membro do time, via Pull Request.
-- O CI está verde no PR — não apenas rodado, mas aprovado como condição de merge.
+- Implementado e entregue via Pull Request. Quem abriu confere a evidência e dá
+  o merge; não há aprovação de outro membro do time.
+- O CI está verde no PR — é ele a condição do merge, não apenas um registro de
+  que rodou.
 
 **Testes**
 - Existem testes automatizados cobrindo os critérios de aceitação da sub-task.
