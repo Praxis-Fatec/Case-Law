@@ -5,11 +5,13 @@ Este manual é para quem administra os acessos da sua empresa no Jusmap.
 Como gerente, você faz três coisas: **cadastrar** quem entra, **ver** quem tem
 acesso e **tirar o acesso** de quem sai.
 
+O sistema fica em **https://jurisfonte.pedrohenribeiro.com**.
+
 ---
 
 ## Entrar no sistema
 
-1. Abra o endereço do Jusmap no navegador.
+1. Abra **https://jurisfonte.pedrohenribeiro.com** no navegador.
 2. Informe o e-mail e a senha que você recebeu.
 3. Clique em **Entrar**.
 

@@ -8,6 +8,7 @@
   <a href="#architecture">Architecture</a> •
   <a href="#features">Feature records</a> •
   <a href="#operation">Operation</a> •
+  <a href="#working">Working on it</a> •
   <a href="#backlog">Product Backlog</a> •
   <a href="#sprints">Sprint Schedule</a> •
   <a href="#sprintdor">DoR and DoD</a> •
@@ -79,7 +80,7 @@ containers are arranged on the server.
 
 | Document | What it answers |
 |---|---|
-| [Arquitetura e stack](documentation/architecture/arquitetura-e-stack.md) | The three code artefacts and the database, the technology behind each, the folder map of the repository, and how the containers, the ports and nginx are arranged on the VPS and on the Raspberry |
+| [Stack and deployment](documentation/architecture/stack-and-deployment.md) | The three code artefacts and the database, the technology behind each, the folder map of the repository, and how the containers, the ports and nginx are arranged on the VPS and on the Raspberry |
 
 ---
 
@@ -133,16 +134,25 @@ did.
 
 ## Operation <a id="operation"></a>
 
-For whoever runs the service and for the firm that uses it. Both written in
-Portuguese, the language of the people who read them.
+For whoever runs the service and for the firm that uses it, written in
+Portuguese — the language of the people who read them.
 
 | Document | What it answers |
 |---|---|
 | [Manual do gerente](documentation/manual-do-gerente.md) | How a firm's manager registers someone, sees who has access and revokes it — written for the manager, not for a developer |
 | [Capacidade e dimensionamento](documentation/capacidade-e-dimensionamento.md) | How much memory the server needs for each number of users, measured on production: sustainable users, requests per second, average and worst response times |
-| [Testes e integração contínua](documentation/testes-e-integracao-continua.md) | How a developer writes and runs the tests, and where CI runs them again on a clean machine — what each pass catches and what gates a merge |
-| [Processo do time](documentation/processo-do-time.md) | The whole path of a change for someone who just joined: where the work comes from, what gates the merge, how the deploy happens on its own and who validates it afterwards |
-| [Guia de contribuição](documentation/guia-de-contribuicao.md) | How a branch, a commit and a pull request are named so each change points back to the requirement it serves |
+
+---
+
+## Working on it <a id="working"></a>
+
+What a developer joining the team needs before touching the code.
+
+| Document | What it answers |
+|---|---|
+| [Team process](documentation/team-process.md) | The whole path of a change for someone who just joined: where the work comes from, what gates the merge, how the deploy happens on its own and who validates it afterwards |
+| [Contribution guide](documentation/contribution-guide.md) | How a branch, a commit and a pull request are named so each change points back to the requirement it serves |
+| [Testing and continuous integration](documentation/testing-and-continuous-integration.md) | How a developer writes and runs the tests, and where CI runs them again on a clean machine — what each pass catches and what gates a merge |
 
 ---
 
@@ -324,14 +334,14 @@ test(SCRUM-60): hold the chart and the results to the same number [RF04]
 A commit says what it does to the product, not what was touched: *ask the court
 list once per visit*, not *change HomePage.tsx*. The full naming standard, and
 why the requirement ID turns into a link, is in
-[Guia de contribuição](documentation/guia-de-contribuicao.md).
+[Contribution guide](documentation/contribution-guide.md).
 
 A workflow guards the two protected branches: a pull request into `main` or
 `producao` is only accepted from `dev`, the one exception being a `docs/` branch
 opening into `main`. On every pull request the CI runs, and a green CI is the
 condition of the merge — the author of the pull request merges it, with no
 approval from another developer. The whole flow is in
-[Processo do time](documentation/processo-do-time.md).
+[Team process](documentation/team-process.md).
 
 ---
 
