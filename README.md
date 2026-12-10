@@ -134,14 +134,13 @@ did.
 
 ## Operation <a id="operation"></a>
 
-For whoever runs the service and for the firm that uses it, written in
-Portuguese — the language of the people who read them.
+For whoever runs the service and for the firm that uses it.
 
 | Document | What it answers |
 |---|---|
-| [Manual do gerente](documentation/manual-do-gerente.md) | How a firm's manager registers someone, sees who has access and revokes it — written for the manager, not for a developer |
-| [Capacidade e dimensionamento](documentation/capacidade-e-dimensionamento.md) | How much memory the server needs for each number of users, measured on production: sustainable users, requests per second, average and worst response times |
+| [Capacity and sizing](documentation/capacity-and-sizing.md) | How much memory the server needs for each number of users and how many each machine size holds, measured on production: sustainable users, requests per second, response times, and what a burst costs |
 | [Infrastructure costs](documentation/infrastructure-costs.md) | What the service costs to run today, what a million searches of each kind costs on that machine, and which machine replaces it at each step of growth |
+| [Manual do gerente](documentation/manual-do-gerente.md) | How a firm's manager registers someone, sees who has access and revokes it — written for the manager, in Portuguese, the language of the person who reads it |
 
 ---
 
