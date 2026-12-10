@@ -5,6 +5,7 @@ import {
   CaretDown,
   Database,
   Flag,
+  Receipt,
   SignOut,
   UsersThree,
   X,
@@ -12,6 +13,7 @@ import {
 import { COVERAGE_PATH, type CoverageEntry } from '../pages/CoveragePage';
 import { REPORTS_PATH } from '../pages/ReportsPage';
 import { TEAM_PATH } from '../pages/TeamPage';
+import { USAGE_PATH } from '../pages/UsagePage';
 import { useSession } from '../session/sessionContext';
 
 export default function AccountMenu({ coverageState }: { coverageState: CoverageEntry }) {
@@ -137,6 +139,18 @@ export default function AccountMenu({ coverageState }: { coverageState: Coverage
                     <span>
                       <strong>Reportes</strong>
                       <small>Consultar classificações contestadas</small>
+                    </span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </NavLink>
+                  <NavLink
+                    to={USAGE_PATH}
+                    replace={location.pathname === USAGE_PATH}
+                    onClick={close}
+                  >
+                    <Receipt size={20} aria-hidden="true" />
+                    <span>
+                      <strong>Consumo</strong>
+                      <small>Operações e unidades por usuário</small>
                     </span>
                     <ArrowRight size={16} aria-hidden="true" />
                   </NavLink>

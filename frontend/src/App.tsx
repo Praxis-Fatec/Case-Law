@@ -7,6 +7,7 @@ import HomePage from './pages/HomePage';
 import ReportsPage, { REPORTS_PATH } from './pages/ReportsPage';
 import SignInPage from './pages/SignInPage';
 import TeamPage, { TEAM_PATH } from './pages/TeamPage';
+import UsagePage, { USAGE_PATH } from './pages/UsagePage';
 import { HeaderSearchSlot } from './search/headerSearchSlot';
 import SearchSessionProvider from './search/SearchSessionProvider';
 import { SessionProvider } from './session/SessionProvider';
@@ -53,6 +54,7 @@ export function Tool() {
             <Route path={COVERAGE_PATH} element={<CoveragePage />} />
             <Route path={TEAM_PATH} element={<TeamPage />} />
             <Route path={REPORTS_PATH} element={<ReportsPage />} />
+            <Route path={USAGE_PATH} element={<UsagePage />} />
             {/* Signed in, there is nothing to sign in to. */}
             <Route path="/entrar" element={<Navigate to="/" replace />} />
           </Routes>
