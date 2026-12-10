@@ -141,6 +141,7 @@ Portuguese — the language of the people who read them.
 |---|---|
 | [Manual do gerente](documentation/manual-do-gerente.md) | How a firm's manager registers someone, sees who has access and revokes it — written for the manager, not for a developer |
 | [Capacidade e dimensionamento](documentation/capacidade-e-dimensionamento.md) | How much memory the server needs for each number of users, measured on production: sustainable users, requests per second, average and worst response times |
+| [Infrastructure costs](documentation/infrastructure-costs.md) | What the service costs to run today, what a million searches of each kind costs on that machine, and which machine replaces it at each step of growth |
 
 ---
 
