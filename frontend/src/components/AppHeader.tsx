@@ -6,6 +6,7 @@ import { useSavedDecisions } from '../search/savedDecisionsContext';
 import { COVERAGE_PATH, type CoverageEntry } from '../pages/CoveragePage';
 import { REPORTS_PATH } from '../pages/ReportsPage';
 import { TEAM_PATH } from '../pages/TeamPage';
+import { USAGE_PATH } from '../pages/UsagePage';
 import AccountMenu from './AccountMenu';
 
 type AppHeaderProps = {
@@ -22,9 +23,10 @@ function AppHeader({ searchSlotRef, savedSearchCount }: AppHeaderProps) {
   const onCoverage = useMatch(COVERAGE_PATH) !== null;
   const onTeam = useMatch(TEAM_PATH) !== null;
   const onReports = useMatch(REPORTS_PATH) !== null;
+  const onUsage = useMatch(USAGE_PATH) !== null;
   // The search and a decision read inside it are the same screen: the list
   // stays mounted while the address changes.
-  const onSearch = !onCoverage && !onTeam && !onReports;
+  const onSearch = !onCoverage && !onTeam && !onReports && !onUsage;
 
   // Opened from the search, the entry behind the page is where the reader was
   // — the list, or a decision in it — so the way back is Back. Clicked again
