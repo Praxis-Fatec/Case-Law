@@ -100,10 +100,6 @@ ninguém de fora consiga criar um administrador.
 Não. O sistema impede, para a sua empresa nunca ficar sem alguém que possa
 administrar os acessos.
 
-**Como sei quanto vou pagar?**
-A cobrança é por uso do sistema, não por quantidade de contas cadastradas.
-Cadastrar alguém que não usa não gera custo.
-
 ---
 
 ## Quando chamar o suporte

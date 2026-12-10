@@ -67,21 +67,20 @@ The reach today:
 
 The STF publishes no open data, so its decisions are read from the private
 backend of the court's own search page — identified, paced, and stopping on
-refusal. What that means, and everything else that was checked first, is in
-[STF as a source](documentation/architecture/stf-source.md).
+refusal.
 
 ---
 
 ## Architecture <a id="architecture"></a>
 
-How the data gets from a court portal to the screen, and what it looks like once
-it arrives.
+What the system is made of, where each part lives in the repository and how the
+containers are arranged on the server.
 
 | Document | What it answers |
 |---|---|
-| [ETL](documentation/architecture/etl.md) | The layers, the three sources, which columns are derived rather than collected, the audits that guard them, and how publication swaps a dataset without a half-loaded state |
+| [Arquitetura e stack](documentation/arquitetura-e-stack.md) | The three code artefacts and the database, the technology behind each, the folder map of the repository, and how the containers, the ports and nginx are arranged on the VPS and on the Raspberry |
 | [Data warehouse model](documentation/architecture/case_law.dbml) | The star schema as a `dbdiagram.io` file: the fact table, its dimensions and the keys between them |
-| [Data dictionary](documentation/architecture/data-dictionary.md) | Every table and column in `core`, with types, value domains and how full each column actually is |
+| [Statistical differences between panels](documentation/architecture/panel-divergences.md) | The rule the Panorama applies before it flags a difference between panels of the same court |
 
 ---
 

@@ -5,9 +5,8 @@ with document access through [RF12](../requirements.md#rf12).
 
 This records the rule to implement before the Panorama flags a difference.
 It defines a statistical comparison of appeal outcomes, not a determination
-that panels disagree on the law. The existing
-[study of contrary decisions](opposing-decisions.md) explains why opposing
-outcomes alone do not establish opposing legal understandings.
+that panels disagree on the law: opposing outcomes alone do not establish
+opposing legal understandings.
 
 The thresholds below are explicit initial product choices. The mathematical
 examples are synthetic checks, not measurements of the published collection,
