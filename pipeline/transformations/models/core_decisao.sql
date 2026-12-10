@@ -210,7 +210,7 @@ coletado AS (
 
   /* O STF não publica dado aberto: isto vem do serviço por trás da pesquisa de
      jurisprudência do próprio Tribunal. O levantamento das alternativas está em
-     `documentation/architecture/stf-source.md`, e a situação da fonte na linha
+     `documentation/features/stf-source.md`, e a situação da fonte na linha
      `stf-jurisprudencia` do seed. */
   SELECT
     a."_id"                                                  AS identificador,

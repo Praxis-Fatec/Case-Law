@@ -14,7 +14,7 @@ Two things are built here and nothing else depends on them at serving time:
 
 The score is written down so a later model has something to beat. What the
 numbers mean, and why these pairs and not the 1.309.628 the field contains, is
-in documentation/architecture/search-evaluation.md.
+in documentation/features/search-evaluation.md.
 
     uv run python evaluate_search.py --build
     uv run python evaluate_search.py --prepare --measure

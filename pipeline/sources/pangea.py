@@ -110,7 +110,7 @@ def _refused(status: int) -> SourceRefused:
         f"the Pangea portal answered {status}. The load stops here. Access to "
         "the documented BNP interface is asked of the CNJ through the PDPJ, at "
         "https://docs.pdpj.jus.br; see "
-        "documentation/architecture/pangea-source.md"
+        "documentation/features/pangea-source.md"
     )
 
 

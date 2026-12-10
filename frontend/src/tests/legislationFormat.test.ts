@@ -17,7 +17,7 @@ import {
  * How a reference becomes a citation a lawyer can read.
  *
  * Every case here is a shape the collection actually holds, counted in
- * documentation/architecture/legislative-references.md. The ones that matter
+ * documentation/features/legislative-references.md. The ones that matter
  * most are the ones that come out plausible when read wrong: `543-B` read as
  * five digits is article 5.434, and an act code expanded by guesswork is an
  * invented name sitting beside a real statute number.

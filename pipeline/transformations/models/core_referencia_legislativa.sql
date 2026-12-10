@@ -43,7 +43,7 @@ MODEL (
   heurística aqui e não há modelo nenhum lendo texto livre.
 
   Medido em 14/11/2026 sobre as 1.243.281 linhas da origem — o detalhe está em
-  documentation/architecture/legislative-references.md:
+  documentation/features/legislative-references.md:
 
   - 99,2910% trazem esfera e tipo de ato; 0,7090% não, e essas ficam com
     `reconhecida = FALSE` e o texto do tribunal intacto. Nada é descartado.

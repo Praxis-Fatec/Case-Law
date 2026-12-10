@@ -4,7 +4,7 @@ Acórdãos from the STF's jurisprudence search.
 Unlike the STJ, the STF publishes no open-data product: there is no CKAN, no
 licence and no documented interface. What exists is the Elasticsearch service
 behind the Tribunal's own search page, and this module reads it. The survey that
-reached that conclusion is in `documentation/architecture/stf-source.md`, and
+reached that conclusion is in `documentation/features/stf-source.md`, and
 the standing of the source is recorded on its row in `fonte.csv`.
 
 Three consequences follow, and they shape the code below.
@@ -155,7 +155,7 @@ def _ask(body: dict[str, Any]) -> dict[str, Any]:
             f"the STF answered {response.status_code}. The load stops here. "
             "Collection access is asked of the Coordenadoria de Pesquisas "
             "Judiciarias, copj@stf.jus.br; see "
-            "documentation/architecture/stf-source.md"
+            "documentation/features/stf-source.md"
         )
 
     response.raise_for_status()

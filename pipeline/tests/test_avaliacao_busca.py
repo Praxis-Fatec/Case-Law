@@ -4,7 +4,7 @@ Which of the court's similar acórdãos become an evaluation pair, and which do 
 Everything a later model is judged by rests on this set, so the exclusions
 matter more than the inclusions. Each case below is a shape the collection
 actually contains and the reason it is excluded is measured in
-documentation/architecture/search-evaluation.md: a decision the court lists as
+documentation/features/search-evaluation.md: a decision the court lists as
 similar to itself, another judgement of the same case, a citation that names a
 case the collection holds under a different judgement date, and a registry the
 collection holds twice.

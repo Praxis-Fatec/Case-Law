@@ -4,7 +4,7 @@ Vectors for the collection's ementas, generated on the local GPU.
 Every row records which model, which revision of it, and a digest of the exact
 text embedded, which is also what makes the run resumable without a checkpoint
 file. Why BGE-M3 and what the alternatives scored is in
-documentation/architecture/search-models.md; how the run behaves is in
+documentation/features/search-models.md; how the run behaves is in
 corpus-vectors.md.
 
     uv run --group embeddings python embed_corpus.py --create

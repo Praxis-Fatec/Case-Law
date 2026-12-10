@@ -327,7 +327,7 @@ from the version alone now.
 
 The 43 new súmulas came for free: holdings that only the STF's own acordaos
 transcribe, found by the same reconstruction rule. The contrary pairs nearly
-doubled, and `documentation/architecture/opposing-decisions.md` carries the
+doubled, and `documentation/features/opposing-decisions.md` carries the
 re-measured distribution.
 
 ## What is still open
